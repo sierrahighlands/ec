@@ -1,5 +1,4 @@
 import random
-import math
 from dreamcoder.utilities import *
 
 def simulateWithoutPhysics(plan,ordered=True):

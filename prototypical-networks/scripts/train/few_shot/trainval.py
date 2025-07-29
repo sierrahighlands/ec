@@ -15,7 +15,7 @@ def main(opt):
 
     # load opts
     model_opt_file = os.path.join(os.path.dirname(opt['model.model_path']), 'opt.json')
-    with open(model_opt_file, 'r') as f:
+    with open(model_opt_file) as f:
         model_opt = json.load(f)
 
     # override previous training ops

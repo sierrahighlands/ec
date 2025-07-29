@@ -9,7 +9,7 @@ class MatchFailure(Exception):
     pass
 
 
-class Matcher(object):
+class Matcher:
     def __init__(self, context):
         self.context = context
         self.variableBindings = {}
@@ -154,7 +154,7 @@ def canonicalFragment(expression):
     return expression.visit(CanonicalVisitor(), 0)
 
 
-class CanonicalVisitor(object):
+class CanonicalVisitor:
     def __init__(self):
         self.numberOfAbstractions = 0
         self.mapping = {}
@@ -220,7 +220,7 @@ def defragment(expression):
     return Invented(expression)
 
 
-class RewriteFragments(object):
+class RewriteFragments:
     def __init__(self, fragment):
         self.fragment = fragment
         self.concrete = defragment(fragment)

@@ -48,7 +48,7 @@ def handle_client(connection):
             else:
                 break
 
-    except (BrokenPipeError, ConnectionResetError) as e:
+    except (BrokenPipeError, ConnectionResetError):
         # eprint("Client died too fast for me to answer 😢")
         pass
 

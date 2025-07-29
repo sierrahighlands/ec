@@ -408,9 +408,9 @@ class VersionTable():
         
         s = self.shiftFree(j,n)
         if self.debug:
-            assert set(self.extract(s)) == set( e.shift(-n)
+            assert set(self.extract(s)) == { e.shift(-n)
                                                 for e in self.extract(j)
-                                                if all( f >= n for f in e.freeVariables()  )),\
+                                                if all( f >= n for f in e.freeVariables()  )},\
                                                    "shiftFree_%d: %s"%(n,set(self.extract(s)))
         if s == self.empty: m = {}
         else:

@@ -4,7 +4,7 @@ import glob
 from functools import partial
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 import torch
 
@@ -112,7 +112,7 @@ def load(opt, splits):
         transforms = compose(transforms)
 
         class_names = []
-        with open(os.path.join(split_dir, "{:s}.txt".format(split)), 'r') as f:
+        with open(os.path.join(split_dir, f"{split:s}.txt")) as f:
             for class_name in f.readlines():
                 class_names.append(class_name.rstrip('\n'))
         ds = TransformDataset(ListDataset(class_names), transforms)

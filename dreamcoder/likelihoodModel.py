@@ -150,11 +150,11 @@ def regex_plus_bound(X):
     c = Counter(X)
     regexes = [
         pregex.create(".+"),
-        pregex.create("\d+"),
-        pregex.create("\w+"),
-        pregex.create("\s+"),
+        pregex.create(r"\d+"),
+        pregex.create(r"\w+"),
+        pregex.create(r"\s+"),
         pregex.create("\\u+"),
-        pregex.create("\l+")]
+        pregex.create(r"\l+")]
     regex_scores = []
     for r in regexes:
         regex_scores.append(sum(c[x] * r.match(x) for x in c)/float(sum([len(x) for x in X])) )
@@ -326,7 +326,7 @@ try:
     class FeatureDiscriminatorLikelihoodModel(nn.Module):
         def __init__(self, tasks, featureExtractor,
                      successCutoff=0.6, H=8, trainingSuccessRatio=0.5):
-            super(FeatureDiscriminatorLikelihoodModel, self).__init__()
+            super().__init__()
             self.extract = featureExtractor
             self.successCutoff = successCutoff
             self.trainingSuccessRatio = trainingSuccessRatio

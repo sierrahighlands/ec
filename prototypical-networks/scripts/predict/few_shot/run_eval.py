@@ -6,7 +6,7 @@ parser = argparse.ArgumentParser(description='Evaluate few-shot prototypical net
 
 default_model_path = 'results/best_model.pt'
 parser.add_argument('--model.model_path', type=str, default=default_model_path, metavar='MODELPATH',
-                    help="location of pretrained model to evaluate (default: {:s})".format(default_model_path))
+                    help=f"location of pretrained model to evaluate (default: {default_model_path:s})")
 
 parser.add_argument('--data.test_way', type=int, default=0, metavar='TESTWAY',
                     help="number of classes per episode in test. 0 means same as model's data.test_way (default: 0)")

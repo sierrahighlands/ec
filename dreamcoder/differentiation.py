@@ -7,7 +7,7 @@ class InvalidLoss(Exception):
     pass
 
 
-class DN(object):
+class DN:
     '''differentiable node: parent object of every differentiable operation'''
 
     def __init__(self, arguments):
@@ -26,7 +26,7 @@ class DN(object):
     def __str__(self):
         if self.arguments == []:
             return self.name
-        return "(%s %s)" % (self.name, " ".join(str(x)
+        return "({} {})".format(self.name, " ".join(str(x)
                                                 for x in self.arguments))
 
     def __repr__(self):
@@ -212,7 +212,7 @@ class Placeholder(DN):
 
     def __init__(self, initialValue=0., name=None):
         self.data = initialValue
-        super(Placeholder, self).__init__([])
+        super().__init__([])
         if name is None:
             name = "p_" + str(Placeholder.COUNTER)
             Placeholder.COUNTER += 1
@@ -225,7 +225,7 @@ class Placeholder(DN):
         return p
 
     def __str__(self):
-        return "Placeholder(%s = %s)" % (self.name, self.data)
+        return "Placeholder({} = {})".format(self.name, self.data)
 
     @staticmethod
     def maybe(x):
@@ -243,7 +243,7 @@ class Clamp(DN):
         assert u > l
         self.l = l
         self.u = u
-        super(Clamp, self).__init__([x])
+        super().__init__([x])
         self.name = "clamp"
 
     def forward(self, x):
@@ -262,7 +262,7 @@ class Clamp(DN):
 
 class Addition(DN):
     def __init__(self, x, y):
-        super(Addition, self).__init__([x, y])
+        super().__init__([x, y])
         self.name = '+'
 
     def forward(self, x, y): return x + y
@@ -272,7 +272,7 @@ class Addition(DN):
 
 class Subtraction(DN):
     def __init__(self, x, y):
-        super(Subtraction, self).__init__([x, y])
+        super().__init__([x, y])
         self.name = '-'
 
     def forward(self, x, y): return x - y
@@ -282,7 +282,7 @@ class Subtraction(DN):
 
 class Negation(DN):
     def __init__(self, x):
-        super(Negation, self).__init__([x])
+        super().__init__([x])
         self.name = '-'
 
     def forward(self, x): return -x
@@ -292,7 +292,7 @@ class Negation(DN):
 
 class AbsoluteValue(DN):
     def __init__(self, x):
-        super(AbsoluteValue, self).__init__([x])
+        super().__init__([x])
         self.name = 'abs'
 
     def forward(self, x): return abs(x)
@@ -305,7 +305,7 @@ class AbsoluteValue(DN):
 
 class Multiplication(DN):
     def __init__(self, x, y):
-        super(Multiplication, self).__init__([x, y])
+        super().__init__([x, y])
         self.name = '*'
 
     def forward(self, x, y): return x * y
@@ -315,7 +315,7 @@ class Multiplication(DN):
 
 class Division(DN):
     def __init__(self, x, y):
-        super(Division, self).__init__([x, y])
+        super().__init__([x, y])
         self.name = '/'
 
     def forward(self, x, y): return x / y
@@ -325,7 +325,7 @@ class Division(DN):
 
 class Square(DN):
     def __init__(self, x):
-        super(Square, self).__init__([x])
+        super().__init__([x])
         self.name = 'sq'
 
     def forward(self, x): return x * x
@@ -335,7 +335,7 @@ class Square(DN):
 
 class Exponentiation(DN):
     def __init__(self, x):
-        super(Exponentiation, self).__init__([x])
+        super().__init__([x])
         self.name = 'exp'
 
     def forward(self, x): return math.exp(x)
@@ -345,7 +345,7 @@ class Exponentiation(DN):
 
 class Logarithm(DN):
     def __init__(self, x):
-        super(Logarithm, self).__init__([x])
+        super().__init__([x])
         self.name = 'log'
 
     def forward(self, x): return math.log(x)
@@ -355,7 +355,7 @@ class Logarithm(DN):
 
 class LSE(DN):
     def __init__(self, xs):
-        super(LSE, self).__init__(xs)
+        super().__init__(xs)
         self.name = 'LSE'
 
     def forward(self, *xs):
@@ -373,18 +373,18 @@ if __name__ == "__main__":
     y = Placeholder(2., "y")
     z = x - LSE([x, y])
     z.updateNetwork()
-    eprint("dL/dx = %f\tdL/dy = %f" % (x.derivative, y.derivative))
+    eprint("dL/dx = {:f}\tdL/dy = {:f}".format(x.derivative, y.derivative))
 
     x.data = 2.
     y.data = 10.
     z.updateNetwork()
-    eprint("dL/dx = %f\tdL/dy = %f" % (x.differentiate(), y.differentiate()))
+    eprint("dL/dx = {:f}\tdL/dy = {:f}".format(x.differentiate(), y.differentiate()))
 
     x.data = 2.
     y.data = 2.
     z.updateNetwork()
     eprint("z = ", z.data, z)
-    eprint("dL/dx = %f\tdL/dy = %f" % (x.differentiate(), y.differentiate()))
+    eprint("dL/dx = {:f}\tdL/dy = {:f}".format(x.differentiate(), y.differentiate()))
 
     loss = -z
     eprint(loss)

@@ -1,6 +1,5 @@
 import argparse
 
-import scripts.train.few_shot
 from scripts.train.few_shot.train import main
 
 parser = argparse.ArgumentParser(description='Train prototypical networks')
@@ -9,9 +8,9 @@ parser = argparse.ArgumentParser(description='Train prototypical networks')
 default_dataset = 'geometry'
 default_split = 'sable-meyer'
 parser.add_argument('--data.dataset', type=str, default=default_dataset, metavar='DS',
-                    help="data set name (default: {:s})".format(default_dataset))
+                    help=f"data set name (default: {default_dataset:s})")
 parser.add_argument('--data.split', type=str, default=default_split, metavar='SP',
-                    help="split name (default: {:s})".format(default_split))
+                    help=f"split name (default: {default_split:s})")
 parser.add_argument('--data.way', type=int, default=60, metavar='WAY',
                     help="number of classes per episode (default: 60)")
 parser.add_argument('--data.shot', type=int, default=5, metavar='SHOT',
@@ -35,7 +34,7 @@ parser.add_argument('--data.cuda', action='store_true', help="run in CUDA mode (
 # model args
 default_model_name = 'protonet_conv'
 parser.add_argument('--model.model_name', type=str, default=default_model_name, metavar='MODELNAME',
-                    help="model name (default: {:s})".format(default_model_name))
+                    help=f"model name (default: {default_model_name:s})")
 parser.add_argument('--model.x_dim', type=str, default='1,28,28', metavar='XDIM',
                     help="dimensionality of input images (default: '1,28,28')")
 parser.add_argument('--model.hid_dim', type=int, default=64, metavar='HIDDIM',
@@ -54,17 +53,17 @@ parser.add_argument('--train.decay_every', type=int, default=20, metavar='LRDECA
                     help='number of epochs after which to decay the learning rate')
 default_weight_decay = 0.0
 parser.add_argument('--train.weight_decay', type=float, default=default_weight_decay, metavar='WD',
-                    help="weight decay (default: {:f})".format(default_weight_decay))
+                    help=f"weight decay (default: {default_weight_decay:f})")
 parser.add_argument('--train.patience', type=int, default=200, metavar='PATIENCE',
                     help='number of epochs to wait before validation improvement (default: 1000)')
 
 # log args
 default_fields = 'loss,acc'
 parser.add_argument('--log.fields', type=str, default=default_fields, metavar='FIELDS',
-                    help="fields to monitor during training (default: {:s})".format(default_fields))
+                    help=f"fields to monitor during training (default: {default_fields:s})")
 default_exp_dir = 'results'
 parser.add_argument('--log.exp_dir', type=str, default=default_exp_dir, metavar='EXP_DIR',
-                    help="directory where experiments should be saved (default: {:s})".format(default_exp_dir))
+                    help=f"directory where experiments should be saved (default: {default_exp_dir:s})")
 
 args = vars(parser.parse_args())
 

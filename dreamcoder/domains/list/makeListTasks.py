@@ -1,5 +1,3 @@
-
-
 from dreamcoder.type import *
 from dreamcoder.task import Task
 from dreamcoder.utilities import eprint, hashable
@@ -72,14 +70,14 @@ def make_list_task(name, examples, **params):
     cache = all(hashable(x) for x in examples)
 
     if params:
-        eq_params = ["{}={}".format(k, v) for k, v in params.items()]
+        eq_params = [f"{k}={v}" for k, v in params.items()]
         if len(eq_params) == 1:
             ext = eq_params[0]
         elif len(eq_params) == 2:
             ext = "{} and {}".format(*eq_params)
         else:
             ext = ", ".join(eq_params[:-1])
-            ext = "{}, and {}".format(ext, eq_params[-1])
+            ext = f"{ext}, and {eq_params[-1]}"
         name += " with " + ext
 
     yield Task(name, program_type, examples, cache=cache)
@@ -548,7 +546,7 @@ def exportTasks():
 
     eprint("Downloading and generating dataset")
     tasks = sorted(make_list_tasks(n_examples), key=lambda t: t.name)
-    eprint("Got {} list tasks".format(len(tasks)))
+    eprint(f"Got {len(tasks)} list tasks")
 
     with open("data/list_tasks.pkl", "w") as f:
         pickle.dump(tasks, f)
@@ -565,7 +563,7 @@ if __name__ == "__main__":
                       "output": bool|int|list-of-bool|list-of-int},
              "examples": [{"i": data, "o": data}]}
         """
-        with open(filename, "r") as f:
+        with open(filename) as f:
             loaded = json.load(f)
         TP = {
             "bool": tbool,

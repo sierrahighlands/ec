@@ -1,7 +1,7 @@
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 
 from json.decoder import JSONDecodeError
@@ -14,12 +14,12 @@ from dreamcoder.domains.text.makeTextTasks import *
 import dreamcoder.domains.text.main as Text
 from dreamcoder.task import Task
 from dreamcoder.frontier import Frontier,FrontierEntry
-from dreamcoder.type import Context, arrow, tbool, tlist, tint, t0, UnificationFailure
+from dreamcoder.type import arrow, tbool, tlist, tint
 from dreamcoder.type import tpregex
 
 from dreamcoder.domains.arithmetic.arithmeticPrimitives import real, real_division, real_addition, real_multiplication
 
-from rational import RandomParameterization, FeatureExtractor, drawFunction
+from rational import FeatureExtractor, drawFunction
 
 import rational
 #text:
@@ -32,7 +32,7 @@ import torch
 # from dreamcoder.domains.list.listPrimitives import josh_primitives
 # from dreamcoder.domains.list.makeListTasks import joshTasks
 
-from dreamcoder.domains.list.makeListTasks import make_list_bootstrap_tasks, sortBootstrap, EASYLISTTASKS
+from dreamcoder.domains.list.makeListTasks import sortBootstrap, EASYLISTTASKS
 from dreamcoder.domains.list.main import retrieveJSONTasks
 import dreamcoder.domains.list.main as List
 
@@ -44,9 +44,8 @@ import dreamcoder.domains.logo.logoPrimitives
 from dreamcoder.domains.logo.logoPrimitives import turtle
 from dreamcoder.domains.logo.makeLogoTasks import drawLogo
 
-from pregex import pregex
 import pregex as pre
-from dreamcoder.domains.regex.makeRegexTasks import makeOldTasks, makeLongTasks, makeShortTasks, makeWordTasks, makeNumberTasks, makeHandPickedTasks, makeNewTasks, makeNewNumberTasks #, add_string_constants
+from dreamcoder.domains.regex.makeRegexTasks import makeNewTasks #, add_string_constants
 from dreamcoder.likelihoodModel import add_string_constants
 from dreamcoder.domains.regex.regexPrimitives import reducedConcatPrimitives
 import dreamcoder.domains.regex.main as Regex
@@ -266,7 +265,7 @@ if __name__=='__main__':
         tasks = makeNewTasks()
         fe = Regex.LearnedFeatureExtractor(tasks)
         
-        eprint("Unwilling to handle {} tasks, truncating..".format(len(tasks)))
+        eprint(f"Unwilling to handle {len(tasks)} tasks, truncating..")
         seed = 42 # previously this was hardcoded and never changed
         maxTasks = 256
         random.seed(seed)

@@ -1,7 +1,7 @@
 Tests
 =====
 
-### Unit tests
+### Unit tests 
 
 To run unit tests from the root of the repo:
 ```

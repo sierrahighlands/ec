@@ -11,7 +11,7 @@ from functools import reduce
 import dill
 
 
-class ConstantInstantiateVisitor(object):
+class ConstantInstantiateVisitor:
     def __init__(self, words):
         self.words = words
 
@@ -49,7 +49,7 @@ try:
                        for c in reduce(lambda u, v: u + v, list(xs) + [y])}
             self.recomputeTasks = True
 
-            super(LearnedFeatureExtractor, self).__init__(lexicon=list(lexicon),
+            super().__init__(lexicon=list(lexicon),
                                                           H=64,
                                                           tasks=tasks,
                                                           bidirectional=True,
@@ -59,7 +59,7 @@ try:
         def taskOfProgram(self, p, tp):
             # Instantiate STRING w/ random words
             p = p.visit(ConstantInstantiateVisitor.SINGLE)
-            return super(LearnedFeatureExtractor, self).taskOfProgram(p, tp)
+            return super().taskOfProgram(p, tp)
 except:
     pass
 
@@ -242,7 +242,7 @@ def main(arguments):
                 for xs, y in t.examples:
                     xs = ['"' + "".join(x) + '"' for x in xs]
                     y = "".join(y) if isinstance(y,list) else y
-                    print('f(%s) = "%s"' % (", ".join(xs), y))
+                    print('f({}) = "{}"'.format(", ".join(xs), y))
                 print("\t{%s}" % (t.stringConstants))
             print()
         sys.exit(0)

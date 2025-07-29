@@ -63,9 +63,7 @@ try:
                                      for xs, y in self.tokenize(t.examples)
                                      for l in [y] + [x for x in xs])
 
-            super(
-                LearnedFeatureExtractor,
-                self).__init__(
+            super().__init__(
                 lexicon=list(
                     self.lexicon),
                 tasks=tasks,
@@ -88,15 +86,15 @@ except: pass
         #in init: loop over tasks, save lengths, 
 
 
-class ConstantInstantiateVisitor(object):
+class ConstantInstantiateVisitor:
     def __init__(self):
         self.regexes = [
         pre.create(".+"),
-        pre.create("\d+"),
-        pre.create("\w+"),
-        pre.create("\s+"),
+        pre.create(r"\d+"),
+        pre.create(r"\w+"),
+        pre.create(r"\s+"),
         pre.create("\\u+"),
-        pre.create("\l+")]
+        pre.create(r"\l+")]
 
     def primitive(self, e):
         if e.name == "r_const":
@@ -231,7 +229,7 @@ def main(args):
 
     #parse use_ll_cutoff
     use_ll_cutoff = args.pop('use_ll_cutoff')
-    if not use_ll_cutoff is False:
+    if use_ll_cutoff is not False:
 
         #if use_ll_cutoff is a list of strings, then train_ll_cutoff and train_ll_cutoff 
         #will be tuples of that string followed by the actual model
@@ -263,7 +261,7 @@ def main(args):
 
     maxTasks = args.pop("maxTasks")
     if len(tasks) > maxTasks:
-        eprint("Unwilling to handle {} tasks, truncating..".format(len(tasks)))
+        eprint(f"Unwilling to handle {len(tasks)} tasks, truncating..")
         seed = 42 # previously this was hardcoded and never changed
         random.seed(seed)
         random.shuffle(tasks)

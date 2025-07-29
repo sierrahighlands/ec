@@ -1,12 +1,11 @@
 import os
 import json
 import math
-from tqdm import tqdm
 
 import torch
 import torchnet as tnt
 
-from protonets.utils import filter_opt, merge_dict
+from protonets.utils import filter_opt
 import protonets.utils.data as data_utils
 import protonets.utils.model as model_utils
 
@@ -17,7 +16,7 @@ def main(opt):
 
     # load opts
     model_opt_file = os.path.join(os.path.dirname(opt['model.model_path']), 'opt.json')
-    with open(model_opt_file, 'r') as f:
+    with open(model_opt_file) as f:
         model_opt = json.load(f)
 
     # Postprocess arguments

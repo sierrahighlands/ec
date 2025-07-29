@@ -60,7 +60,7 @@ class TestEnumerationMain(unittest.TestCase):
     @mock.patch('dreamcoder.enumeration.subprocess')
     def test_multicore_enumeration_single_task(self, mock_subprocess):
         mock_process = mock.MagicMock()
-        response = '{"add1": []}'.encode('utf-8')
+        response = b'{"add1": []}'
         mock_process.communicate.return_value = (response, None)
         mock_subprocess.Popen.return_value = mock_process
         grammar = Grammar.uniform([])
@@ -80,7 +80,7 @@ class TestEnumerationMain(unittest.TestCase):
     @mock.patch('dreamcoder.enumeration.subprocess')
     def test_multicore_enumeration_multiple_tasks(self, mock_subprocess):
         mock_process = mock.MagicMock()
-        response = '{"add1": [], "add2": []}'.encode('utf-8')
+        response = b'{"add1": [], "add2": []}'
         mock_process.communicate.return_value = (response, None)
         mock_subprocess.Popen.return_value = mock_process
         grammar = Grammar.uniform([])
@@ -105,7 +105,7 @@ class TestEnumerationMain(unittest.TestCase):
     @mock.patch('dreamcoder.enumeration.subprocess')
     def test_multicore_enumeration_invalid_response_error(self, mock_subprocess):
         mock_process = mock.MagicMock()
-        response = '{"OOPS": []}'.encode('utf-8')
+        response = b'{"OOPS": []}'
         mock_process.communicate.return_value = (response, None)
         mock_subprocess.Popen.return_value = mock_process
         grammar = Grammar.uniform([])

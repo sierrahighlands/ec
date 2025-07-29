@@ -10,14 +10,14 @@ from .utils import euclidean_dist
 
 class Flatten(nn.Module):
     def __init__(self):
-        super(Flatten, self).__init__()
+        super().__init__()
 
     def forward(self, x):
         return x.view(x.size(0), -1)
 
 class Protonet(nn.Module):
     def __init__(self, encoder):
-        super(Protonet, self).__init__()
+        super().__init__()
 
         self.encoder = encoder
 

@@ -1,0 +1,17 @@
+; dune
+
+; 1.  Generate lambdaLexer.ml and geomLexer.ml
+(ocamllex
+ (modules lambdaLexer geomLexer))
+
+; 2.  Build Menhir parsers
+(menhir
+ (modules lambdaParser))
+
+(menhir
+ (modules geomParser))
+
+; 3.  Compile the library & expose its dependencies
+(library
+ (name geomLib)
+ (libraries vg vg.cairo))

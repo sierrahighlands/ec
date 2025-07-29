@@ -59,7 +59,7 @@ def _relu(x): return x.clamp(min=0)
 class Entropy(nn.Module):
     """Calculates the entropy of logits"""
     def __init__(self):
-        super(Entropy, self).__init__()
+        super().__init__()
 
     def forward(self, x):
         b = F.softmax(x, dim=0) * F.log_softmax(x, dim=0)
@@ -69,7 +69,7 @@ class Entropy(nn.Module):
 class GrammarNetwork(nn.Module):
     """Neural network that outputs a grammar"""
     def __init__(self, inputDimensionality, grammar):
-        super(GrammarNetwork, self).__init__()
+        super().__init__()
         self.logProductions = nn.Linear(inputDimensionality, len(grammar)+1)
         self.grammar = grammar
         
@@ -136,7 +136,7 @@ class ContextualGrammarNetwork_LowRank(nn.Module):
         """Low-rank approximation to bigram model. Parameters is linear in number of primitives.
         R: maximum rank"""
         
-        super(ContextualGrammarNetwork_LowRank, self).__init__()
+        super().__init__()
 
         self.grammar = grammar
 
@@ -355,7 +355,7 @@ class ContextualGrammarNetwork_Mask(nn.Module):
         Individual primitive probabilities are still conditional (predicted by neural network)
         """
         
-        super(ContextualGrammarNetwork_Mask, self).__init__()
+        super().__init__()
 
         self.grammar = grammar
 
@@ -499,7 +499,7 @@ class ContextualGrammarNetwork_Mask(nn.Module):
 class ContextualGrammarNetwork(nn.Module):
     """Like GrammarNetwork but ~contextual~"""
     def __init__(self, inputDimensionality, grammar):
-        super(ContextualGrammarNetwork, self).__init__()
+        super().__init__()
         
         # library now just contains a list of indicies which go with each primitive
         self.grammar = grammar
@@ -627,7 +627,7 @@ class RecognitionModel(nn.Module):
                  cuda=False,
                  previousRecognitionModel=None,
                  id=0):
-        super(RecognitionModel, self).__init__()
+        super().__init__()
         self.id = id
         self.trained=False
         self.use_cuda = cuda
@@ -1177,7 +1177,7 @@ class RecurrentFeatureExtractor(nn.Module):
                  helmholtzTimeout=0.25,
                  # What should be the timeout for running a Helmholtz program?
                  helmholtzEvaluationTimeout=0.01):
-        super(RecurrentFeatureExtractor, self).__init__()
+        super().__init__()
 
         assert tasks is not None, "You must provide a list of all of the tasks, both those that have been hit and those that have not been hit. Input examples are sampled from these tasks."
 
@@ -1253,7 +1253,7 @@ class RecurrentFeatureExtractor(nn.Module):
 
     def symbolEmbeddings(self):
         return {s: self.encoder(variable([self.symbolToIndex[s]])).squeeze(
-            0).data.cpu().numpy() for s in self.lexicon if not (s in self.specialSymbols)}
+            0).data.cpu().numpy() for s in self.lexicon if s not in self.specialSymbols}
 
     def packExamples(self, examples):
         """IMPORTANT! xs must be sorted in decreasing order of size because pytorch is stupid"""
@@ -1376,7 +1376,7 @@ class LowRank(nn.Module):
         n: output columns
         r: maximum rank. if this is None then the output will be full-rank
         """
-        super(LowRank, self).__init__()
+        super().__init__()
 
         self.m = m
         self.n = n
@@ -1420,7 +1420,7 @@ class LowRank(nn.Module):
 
 class DummyFeatureExtractor(nn.Module):
     def __init__(self, tasks, testingTasks=[], cuda=False):
-        super(DummyFeatureExtractor, self).__init__()
+        super().__init__()
         self.outputDimensionality = 1
         self.recomputeTasks = False
     def featuresOfTask(self, t):
@@ -1432,7 +1432,7 @@ class DummyFeatureExtractor(nn.Module):
 
 class RandomFeatureExtractor(nn.Module):
     def __init__(self, tasks):
-        super(RandomFeatureExtractor, self).__init__()
+        super().__init__()
         self.outputDimensionality = 1
         self.recomputeTasks = False
     def featuresOfTask(self, t):
@@ -1444,7 +1444,7 @@ class RandomFeatureExtractor(nn.Module):
 
 class Flatten(nn.Module):
     def __init__(self):
-        super(Flatten, self).__init__()
+        super().__init__()
 
     def forward(self, x):
         return x.view(x.size(0), -1)
@@ -1452,7 +1452,7 @@ class Flatten(nn.Module):
 class ImageFeatureExtractor(nn.Module):
     def __init__(self, inputImageDimension, resizedDimension=None,
                  channels=1):
-        super(ImageFeatureExtractor, self).__init__()
+        super().__init__()
         
         self.resizedDimension = resizedDimension or inputImageDimension
         self.inputImageDimension = inputImageDimension
@@ -1508,7 +1508,7 @@ class ImageFeatureExtractor(nn.Module):
         if insertBatch: y = y[0,:]
         return y
 
-class JSONFeatureExtractor(object):
+class JSONFeatureExtractor:
     def __init__(self, tasks, cudaFalse):
         # self.averages, self.deviations = Task.featureMeanAndStandardDeviation(tasks)
         # self.outputDimensionality = len(self.averages)

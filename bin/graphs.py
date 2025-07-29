@@ -1,7 +1,7 @@
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.dreamcoder import *
 import dill
@@ -15,7 +15,6 @@ import matplotlib
 #from test_unpickle import loadfun
 
 # Required import for unpickling older checkpoints:
-from dreamcoder.domains.tower.main import TowerCNN
 
 
 def loadfun(x):
@@ -36,7 +35,7 @@ def shuffled(g):
     random.shuffle(g)
     return g
 
-class Bunch(object):
+class Bunch:
     def __init__(self, d):
         self.__dict__.update(d)
 
@@ -600,7 +599,7 @@ def plotECResult(
         plot.savefig(export)
         eprint("Exported figure ",export)
         if export.endswith('.png'):
-            os.system('convert -trim %s %s' % (export, export))
+            os.system('convert -trim {} {}'.format(export, export))
         os.system('feh %s' % export)
     else:
         f.show()

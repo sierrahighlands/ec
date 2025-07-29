@@ -53,7 +53,7 @@ class ECResult():
         self.allFrontiers = allFrontiers or {}
 
     def __repr__(self):
-        attrs = ["{}={}".format(k, v) for k, v in self.__dict__.items()]
+        attrs = [f"{k}={v}" for k, v in self.__dict__.items()]
         return "ECResult({})".format(", ".join(attrs))
 
     def getTestingTasks(self):
@@ -242,7 +242,7 @@ def ecIterator(grammar, tasks,
         for k in {"helmholtzRatio", "recognitionTimeout", "biasOptimal", "mask",
                   "contextual", "matrixRank", "reuseRecognition", "auxiliaryLoss", "ensembleSize"}:
             if k in parameters: del parameters[k]
-    else: del parameters["useRecognitionModel"];
+    else: del parameters["useRecognitionModel"]
     if useRecognitionModel and not contextual:
         if "matrixRank" in parameters:
             del parameters["matrixRank"]
@@ -480,7 +480,7 @@ def ecIterator(grammar, tasks,
             with open(path, "wb") as handle:
                 try:
                     dill.dump(result, handle)
-                except TypeError as e:
+                except TypeError:
                     eprint(result)
                     assert(False)
             eprint("Exported checkpoint to", path)
@@ -673,7 +673,7 @@ def consolidate(result, grammar, _=None, topK=None, arity=None, pseudoCounts=Non
             continue
         eprint(f.task)
         for e in f.normalize().topK(5):
-            eprint("%.02f\t%s" % (e.logPosterior, e.program))
+            eprint("{:.02f}\t{}".format(e.logPosterior, e.program))
         eprint()
 
     # First check if we have supervision at the program level for any task that was not solved

@@ -5,7 +5,7 @@ import random
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.dreamcoder import explorationCompression, commandlineArguments
 from dreamcoder.domains.arithmetic.arithmeticPrimitives import real, real_division, real_addition, real_multiplication
@@ -122,9 +122,9 @@ def randomRational():
     def f(x): return n(x) / d(x)
 
     if no == 0:
-        name = "%s/[%s]" % (nn, dn)
+        name = "{}/[{}]".format(nn, dn)
     else:
-        name = "(%s)/[%s]" % (nn, dn)
+        name = "({})/[{}]".format(nn, dn)
 
     return name, f, no + 1 + nf
 
@@ -147,7 +147,6 @@ def prettyFunction(f, export):
     n = 200
     dx = 10.
 
-    import matplotlib
     #matplotlib.use('Agg')
 
     import matplotlib.pyplot as plot
@@ -243,7 +242,7 @@ def makeTasks():
     return tasks
 
 
-class RandomParameterization(object):
+class RandomParameterization:
     def primitive(self, e):
         if e.name == 'REAL':
             return Primitive(str(e), e.tp, randomCoefficient())
@@ -267,7 +266,7 @@ class FeatureExtractor(ImageFeatureExtractor):
     
     def __init__(self, tasks, testingTasks=[], cuda=False, H=64):
         self.recomputeTasks = True
-        super(FeatureExtractor, self).__init__(inputImageDimension=64,
+        super().__init__(inputImageDimension=64,
                                                channels=1)
         self.tasks = tasks
 

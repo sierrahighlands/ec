@@ -1,0 +1,11 @@
+B ../_build/default/logoLib/.logoLib.objs
+B /Users/lukepemberton/.opam/dreamcoder-4.12/lib/cairo2
+B /Users/lukepemberton/.opam/dreamcoder-4.12/lib/gg
+B /Users/lukepemberton/.opam/dreamcoder-4.12/lib/ocaml
+B /Users/lukepemberton/.opam/dreamcoder-4.12/lib/vg
+FLG -open LogoLib -w -40
+S .
+S /Users/lukepemberton/.opam/dreamcoder-4.12/lib/cairo2
+S /Users/lukepemberton/.opam/dreamcoder-4.12/lib/gg
+S /Users/lukepemberton/.opam/dreamcoder-4.12/lib/ocaml
+S /Users/lukepemberton/.opam/dreamcoder-4.12/lib/vg

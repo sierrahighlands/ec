@@ -1,7 +1,7 @@
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 import pregex as pre
 
@@ -87,7 +87,7 @@ def create_params():
 
     return diff_lookup.values(), diff_lookup
 
-class ConstantVisitor(object):
+class ConstantVisitor:
     def __init__(self, stringConst):
         self.const = stringConst
 

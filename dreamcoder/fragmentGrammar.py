@@ -6,7 +6,7 @@ from itertools import chain
 import time
 
 
-class FragmentGrammar(object):
+class FragmentGrammar:
     def __init__(self, logVariable, productions):
         self.logVariable = logVariable
         self.productions = productions
@@ -23,7 +23,7 @@ class FragmentGrammar(object):
         def productionKey(xxx_todo_changeme):
             (l, t, p) = xxx_todo_changeme
             return not isinstance(p, Primitive), -l
-        return "\n".join(["%f\tt0\t$_" % self.logVariable] + ["%f\t%s\t%s" % (l, t, p)
+        return "\n".join(["%f\tt0\t$_" % self.logVariable] + ["{:f}\t{}\t{}".format(l, t, p)
                                                               for l, t, p in sorted(self.productions, key=productionKey)])
 
     def buildCandidates(self, context, environment, request):
@@ -411,7 +411,7 @@ class FragmentGrammar(object):
                 p, 0.) for p in bestGrammar.primitives}
 
         for p in bestGrammar.primitives:
-            eprint("%f / %f\t%s" % (productionUses[p],
+            eprint("{:f} / {:f}\t{}".format(productionUses[p],
                                     possibleUses[p],
                                     p))
 

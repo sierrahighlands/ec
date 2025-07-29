@@ -43,7 +43,7 @@ def getExperimentLogs(experiments, logsDirectory):
     
     print("Found experiment logs: ")
     for e in experimentLogs:
-        print("%s : %s" % (e, experimentLogs[e]))
+        print("{} : {}".format(e, experimentLogs[e]))
     return experimentLogs
 
 def parseLogFile(experimentLog, logsDirectory):
@@ -54,10 +54,10 @@ def parseLogFile(experimentLog, logsDirectory):
     possiblyBroken = ""
     testingStats = defaultdict(list)
     for i, line in enumerate(lines):
-        testing_iteration = re.match('Evaluating on held out testing tasks for iteration: (\d+)', line)
-        testing_hits = re.match('Hits (\d+)/(\d+) testing tasks', line)
+        testing_iteration = re.match(r'Evaluating on held out testing tasks for iteration: (\d+)', line)
+        testing_hits = re.match(r'Hits (\d+)/(\d+) testing tasks', line)
         if 'iterations  =' in line:
-            iterations = re.match('.*iterations  =  (\d+)', line)
+            iterations = re.match(r'.*iterations  =  (\d+)', line)
             total_iterations = int(iterations.group(1))
         if ('Uncaught exception:' in line) or ('Fatal' in line) or ('fatal' in line):
             possiblyBroken = "POSSIBLY BROKEN"
@@ -87,13 +87,12 @@ def summarizeLogs(experimentsFile, logsDirectory):
     print("Summarizing logs:")
 
     for e in experimentLogs:
-        print("Summarizing %s (%s)" % (e, experimentLogs[e]))
+        print("Summarizing {} ({})".format(e, experimentLogs[e]))
         parseLogFile(experimentLogs[e], logsDirectory)
 
 
 
 if __name__ == "__main__":
-    import sys
 
     import argparse
 

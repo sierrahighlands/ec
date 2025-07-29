@@ -1,8 +1,7 @@
-
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.domains.logo.main import main, list_options, LogoFeatureCNN
 from dreamcoder.dreamcoder import commandlineArguments

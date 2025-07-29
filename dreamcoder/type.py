@@ -6,7 +6,7 @@ class Occurs(UnificationFailure):
     pass
 
 
-class Type(object):
+class Type:
     def __str__(self): return self.show(True)
 
     def __repr__(self): return str(self)
@@ -46,15 +46,15 @@ class TypeConstructor(Type):
     def show(self, isReturn):
         if self.name == ARROW:
             if isReturn:
-                return "%s %s %s" % (self.arguments[0].show(
+                return "{} {} {}".format(self.arguments[0].show(
                     False), ARROW, self.arguments[1].show(True))
             else:
-                return "(%s %s %s)" % (self.arguments[0].show(
+                return "({} {} {})".format(self.arguments[0].show(
                     False), ARROW, self.arguments[1].show(True))
         elif self.arguments == []:
             return self.name
         else:
-            return "%s(%s)" % (self.name, ", ".join(x.show(True)
+            return "{}({})".format(self.name, ", ".join(x.show(True)
                                                     for x in self.arguments))
 
     def json(self):
@@ -206,7 +206,7 @@ class TypeVariable(Type):
         return TypeVariable(-1 - self.v)
 
 
-class Context(object):
+class Context:
     def __init__(self, nextVariable=0, substitution=[]):
         self.nextVariable = nextVariable
         self.substitution = substitution
@@ -248,7 +248,7 @@ class Context(object):
 
     def __repr__(self): return str(self)
 
-class MutableContext(object):
+class MutableContext:
     def __init__(self):
         self.substitution = []
 
@@ -362,7 +362,7 @@ def guess_type(xs):
     elif all(isinstance(x, list) for x in xs):
         return tlist(guess_type([y for ys in xs for y in ys]))
     else:
-        raise ValueError("cannot guess type from {}".format(xs))
+        raise ValueError(f"cannot guess type from {xs}")
 
 
 def guess_arrow_type(examples):

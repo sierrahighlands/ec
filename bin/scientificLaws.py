@@ -3,7 +3,7 @@ from functools import reduce
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from bin.rational import RandomParameterization
 from dreamcoder.domains.arithmetic.arithmeticPrimitives import (
@@ -144,7 +144,7 @@ class LearnedFeatureExtractor(RecurrentFeatureExtractor):
                    for xs, y in self.tokenize(t.examples)
                    for c in reduce(lambda u, v: u + v, list(xs) + [y])}
 
-        super(LearnedFeatureExtractor, self).__init__(lexicon=list(lexicon),
+        super().__init__(lexicon=list(lexicon),
                                                       cuda=cuda,
                                                       H=64,
                                                       tasks=tasks,
@@ -152,7 +152,7 @@ class LearnedFeatureExtractor(RecurrentFeatureExtractor):
 
     def featuresOfProgram(self, p, tp):
         p = program.visit(RandomParameterization.single)
-        return super(LearnedFeatureExtractor, self).featuresOfProgram(p, tp)
+        return super().featuresOfProgram(p, tp)
 
 
 if __name__ == "__main__":

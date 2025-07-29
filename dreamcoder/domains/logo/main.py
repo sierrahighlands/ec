@@ -18,7 +18,7 @@ except:
           file=sys.stderr)
 
 from dreamcoder.domains.logo.makeLogoTasks import makeTasks, montageTasks, drawLogo
-from dreamcoder.domains.logo.logoPrimitives import primitives, turtle, tangle, tlength
+from dreamcoder.domains.logo.logoPrimitives import turtle, tangle, tlength
 from dreamcoder.dreamcoder import ecIterator
 from dreamcoder.grammar import Grammar
 from dreamcoder.program import Program
@@ -77,7 +77,7 @@ def dreamFromGrammar(g, directory, N=100):
 try:
     class Flatten(nn.Module):
         def __init__(self):
-            super(Flatten, self).__init__()
+            super().__init__()
 
         def forward(self, x):
             return x.view(x.size(0), -1)
@@ -87,7 +87,7 @@ try:
         special = "LOGO"
 
         def __init__(self, tasks, testingTasks=[], cuda=False, H=64):
-            super(LogoFeatureCNN, self).__init__()
+            super().__init__()
 
             self.sub = prefix_dreams + str(int(time.time()))
 
@@ -399,10 +399,10 @@ def main(args):
     except:
         eprint("WARNING: couldn't generate montage. Do you have an old version of scipy?")
 
-    if red is not []:
+    if red != []:
         for reducing in red:
             try:
-                with open(reducing, 'r') as f:
+                with open(reducing) as f:
                     prods = json.load(f)
                     for e in prods:
                         e = Program.parse(e)
@@ -410,7 +410,7 @@ def main(args):
                             primitives.append(e)
             except EOFError:
                 eprint("Couldn't grab frontier from " + reducing)
-            except IOError:
+            except OSError:
                 eprint("Couldn't grab frontier from " + reducing)
             except json.decoder.JSONDecodeError:
                 eprint("Couldn't grab frontier from " + reducing)

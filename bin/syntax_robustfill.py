@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 import torch
 import torch.nn as nn
 from torch.nn.parameter import Parameter
@@ -23,7 +21,7 @@ class SyntaxCheckingRobustFill(nn.Module):
         :param: input_vocabularies: List containing a vocabulary list for each input. E.g. if learning a function f:A->B from (a,b) pairs, input_vocabularies has length 2
         :param: target_vocabulary: Vocabulary list for output
         """
-        super(SyntaxCheckingRobustFill, self).__init__()
+        super().__init__()
         self.n_encoders = len(input_vocabularies)
 
         self.t = Parameter(torch.ones(1)) #template
@@ -227,7 +225,7 @@ class SyntaxCheckingRobustFill(nn.Module):
         
     def __getstate__(self):
         if hasattr(self, 'opt'):
-            return dict([(k,v) for k,v in self.__dict__.items() if k is not 'opt'] + 
+            return dict([(k,v) for k,v in self.__dict__.items() if k != 'opt'] + 
                         [('optstate', self.opt.state_dict())])
         else: return self.__dict__
     
@@ -259,12 +257,12 @@ class SyntaxCheckingRobustFill(nn.Module):
     def cuda(self, *args, **kwargs):
         if hasattr(self, 'opt'): del self.opt
         if hasattr(self, 'optstate'): self._fix_optstate()
-        super(SyntaxCheckingRobustFill, self).cuda(*args, **kwargs)
+        super().cuda(*args, **kwargs)
 
     def cpu(self, *args, **kwargs):
         if hasattr(self, 'opt'): del self.opt
         if hasattr(self, 'optstate'): self._fix_optstate()
-        super(SyntaxCheckingRobustFill, self).cpu(*args, **kwargs)
+        super().cpu(*args, **kwargs)
 
     def _encoder_get_init(self, encoder_idx, h=None, batch_size=None):
         if h is None: h = self.encoder_init_h.repeat(batch_size, 1)

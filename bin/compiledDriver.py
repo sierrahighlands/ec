@@ -7,7 +7,7 @@ import pickle as pickle
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.utilities import eprint
 
@@ -29,7 +29,7 @@ if __name__ == "__main__":
         result = f(*request["arguments"],
                    **request["keywordArguments"])
         response = (True, result)
-    except Exception as e:
+    except Exception:
         eprint("Exception thrown in pypy process for %s:" % f.__name__)
         sys.stderr.write(traceback.format_exc())
         sys.stderr.flush()

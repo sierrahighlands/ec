@@ -12,15 +12,15 @@ for a,fn in enumerate(sys.argv[1:]):
     hs = []
     cs = []
     es = []
-    with open(fn,"r") as handle:
+    with open(fn) as handle:
         for l in handle:
             if not l.startswith("DATA"):
                 continue
             try:
-                size = re.search("size=([^\s]+)\s",l)[1]
-                height = re.search("height=([^\s]+)\s",l)[1]
-                compressed = re.search("\|vs\|=([^\s]+)\s",l)[1]
-                expanded = re.search("\|\[vs\]\|=([^\s]+)",l)[1]
+                size = re.search(r"size=([^\s]+)\s",l)[1]
+                height = re.search(r"height=([^\s]+)\s",l)[1]
+                compressed = re.search(r"\|vs\|=([^\s]+)\s",l)[1]
+                expanded = re.search(r"\|\[vs\]\|=([^\s]+)",l)[1]
                 print(l)
                 print(size, height, compressed, expanded)
                 ss.append(int(size))

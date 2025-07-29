@@ -96,7 +96,9 @@ module CachingTable = struct
       (match m.oldest_key with
        | None -> m.oldest_key <- Some(entry)
        | Some(_) -> ());
-      assert (Hashtbl.add m.mapping ~key:k ~data:(v, entry) = `Ok);
+      match Hashtbl.add m.mapping ~key:k ~data:(v, entry) with
+        | `Ok        -> ()                 (* inserted successfully *)
+        | `Duplicate -> assert false       (* logic error *)
       collect m
 
     | Some((_,entry)) ->

@@ -1,7 +1,7 @@
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.utilities import *
 from dreamcoder.program import *
@@ -11,7 +11,6 @@ from scipy.stats.stats import pearsonr
 from matplotlib.ticker import MaxNLocator
 import matplotlib.lines as mlines
 import matplotlib.pyplot as plot
-import matplotlib.patches as mpatches
 import os
 import random
 

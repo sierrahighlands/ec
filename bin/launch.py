@@ -89,7 +89,7 @@ def launchAmazonCloud(size="t2.micro", name=""):
     o = json.loads(subprocess.check_output(["aws", "ec2", "describe-instances",
                                             "--instance-ids", instance]))
     address = o['Reservations'][0]['Instances'][0]['PublicIpAddress']
-    print("Retrieved IP address of instance %s; got %s" % (instance, address))
+    print("Retrieved IP address of instance {}; got {}".format(instance, address))
     return instance, address
 
 def scp(address, localFile, remoteFile):
@@ -166,7 +166,7 @@ cp -r ../ellisk/ec ~/ec
     if resume:
         print("Sending tar file")
         scp(address, resume, "~/ec/")
-        preamble += "tar xf {}\n".format(os.path.basename(resume))
+        preamble += f"tar xf {os.path.basename(resume)}\n"
     else:
         preamble += "mv ~/patch ~/ec/patch\n"
         preamble += "git apply patch ; mkdir jobs\n"
@@ -286,8 +286,8 @@ def launchExperiment(
         "--nv" if arguments.gpuImage else "",
         command)
     script = """
-%s > jobs/%s 2>&1
-""" % (command, job_id)
+{} > jobs/{} 2>&1
+""".format(command, job_id)
 
     def get_seed(command):
         try:

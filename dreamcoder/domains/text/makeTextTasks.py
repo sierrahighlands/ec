@@ -124,7 +124,7 @@ def makeTasks():
     for d1, d2 in randomPermutation(crossProduct(delimiters, delimiters))[
             :len(delimiters) * 2]:
         if d1 != d2:
-            problem("Replace '%s' w/ '%s'" % (d1, d2),
+            problem("Replace '{}' w/ '{}'".format(d1, d2),
                     [((x,), x.replace(d1, d2))
                      for _ in range(NUMBEROFEXAMPLES)
                      for x in [randomWords(d1)]],
@@ -152,7 +152,7 @@ def makeTasks():
         crossProduct(
             delimiters, delimiters))[
             :len(delimiters)]:
-        problem("Append two words delimited by '%s%s'" % (d1, d2),
+        problem("Append two words delimited by '{}{}'".format(d1, d2),
                 [((x, y), x + d1 + d2 + y)
                  for _ in range(NUMBEROFEXAMPLES)
                  for x in [randomWord()]
@@ -174,7 +174,7 @@ def makeTasks():
         crossProduct(
             delimiters, delimiters))[
             :len(delimiters)]:
-        problem("Extract word delimited by '%s' - '%s'" % (d1, d2),
+        problem("Extract word delimited by '{}' - '{}'".format(d1, d2),
                 [((a + d1 + b + d2 + c + d + e,), b)
                  for _ in range(int(NUMBEROFEXAMPLES / 2))
                  for d in [d1, d2]
@@ -201,13 +201,13 @@ def makeTasks():
 
     for n in range(len(delimiters)):
         problem("Abbreviate separate words (%s)" % ("I" * (n + 1)),
-                [((x, y), "%s.%s." % (x[0], y[0]))
+                [((x, y), "{}.{}.".format(x[0], y[0]))
                  for _ in range(NUMBEROFEXAMPLES)
                  for y in [randomWord()]
                  for x in [randomWord()]])
         d = delimiters[n]
         problem("Abbreviate words separated by '%s'" % d,
-                [((x + d + y,), "%s.%s." % (x[0], y[0]))
+                [((x + d + y,), "{}.{}.".format(x[0], y[0]))
                  for _ in range(NUMBEROFEXAMPLES)
                  for y in [randomWord()]
                  for x in [randomWord()]])
@@ -306,7 +306,7 @@ def loadPBETasks(directory="PBE_Strings_Track"):
     for f in os.listdir(directory):
         if not f.endswith('.sl'):
             continue
-        with open(directory + "/" + f, "r") as handle:
+        with open(directory + "/" + f) as handle:
             message = "(%s)" % (handle.read())
 
         expression = loads(message)
@@ -388,7 +388,7 @@ if __name__ == "__main__":
         for xs, y in t.examples:
             xs = ['"' + "".join(x) + '"' for x in xs]
             y = "".join(y)
-            print('f(%s) = "%s"' % (", ".join(xs), y))
+            print('f({}) = "{}"'.format(", ".join(xs), y))
         print("\t{%s}" % (t.stringConstants))
         print()
     assert False

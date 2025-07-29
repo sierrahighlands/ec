@@ -15,7 +15,7 @@ try: #pypy will fail
 
     class Flatten(nn.Module):
         def __init__(self):
-            super(Flatten, self).__init__()
+            super().__init__()
 
         def forward(self, x):
             return x.view(x.size(0), -1)
@@ -25,7 +25,7 @@ try: #pypy will fail
         special = 'tower'
 
         def __init__(self, tasks, testingTasks=[], cuda=False, H=64):
-            super(TowerCNN, self).__init__()
+            super().__init__()
             self.CUDA = cuda
             self.recomputeTasks = True
 
@@ -121,7 +121,7 @@ try: #pypy will fail
 
                 t = SupervisedTower("tower dream", p)
                 return t
-            except Exception as e:
+            except Exception:
                 return None
 except: pass
 

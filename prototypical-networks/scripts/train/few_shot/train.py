@@ -1,14 +1,12 @@
 import os
 import json
 from functools import partial
-from tqdm import tqdm
 
 import numpy as np
 
 import torch
 import torch.optim as optim
 import torch.optim.lr_scheduler as lr_scheduler 
-import torchvision
 import torchnet as tnt
 
 from protonets.engine import Engine

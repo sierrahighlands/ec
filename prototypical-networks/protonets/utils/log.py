@@ -16,7 +16,7 @@ def render_meter_values(meter_values):
     field_info = []
     for split in meter_values.keys():
         for field,val in meter_values[split].items():
-            field_info.append("{:s} {:s} = {:0.6f}".format(split, field, val))
+            field_info.append(f"{split:s} {field:s} = {val:0.6f}")
 
     return ', '.join(field_info)
 
@@ -35,7 +35,7 @@ def convert_array(d):
 def load_trace(trace_file):
     ret = { }
 
-    with open(trace_file, 'r') as f:
+    with open(trace_file) as f:
         for i,line in enumerate(f):
             vals = json.loads(line.rstrip('\n'))
 

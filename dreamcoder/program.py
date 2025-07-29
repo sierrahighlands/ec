@@ -1,10 +1,6 @@
-# -*- coding: utf-8 -*-
-
 from dreamcoder.type import *
 from dreamcoder.utilities import *
 
-from time import time
-import math
 
 
 class InferenceFailure(Exception):
@@ -18,7 +14,7 @@ class RunFailure(Exception):
     pass
 
 
-class Program(object):
+class Program:
     def __repr__(self): return str(self)
 
     def __ne__(self, o): return not (self == o)
@@ -31,7 +27,7 @@ class Program(object):
             context, t = t.instantiate(context)
             context.unify(t, actualType)
             return True
-        except UnificationFailure as e:
+        except UnificationFailure:
             return False
 
     def wrap_in_abstractions(self, n):
@@ -75,7 +71,7 @@ class Program(object):
             e = Abstraction(e)
 
         assert self.infer() == e.infer(), \
-            "FATAL: uncurry has a bug. %s : %s, but uncurried to %s : %s" % (self, self.infer(),
+            "FATAL: uncurry has a bug. {} : {}, but uncurried to {} : {}".format(self, self.infer(),
                                                                              e, e.infer())
         return e
 
@@ -326,9 +322,9 @@ class Application(Program):
 
     def show(self, isFunction):
         if isFunction:
-            return "%s %s" % (self.f.show(True), self.x.show(False))
+            return "{} {}".format(self.f.show(True), self.x.show(False))
         else:
-            return "(%s %s)" % (self.f.show(True), self.x.show(False))
+            return "({} {})".format(self.f.show(True), self.x.show(False))
 
     def evaluate(self, environment):
         if self.isConditional:
@@ -884,7 +880,7 @@ class NamedHole(Program):
         assert False
 
 
-class ShareVisitor(object):
+class ShareVisitor:
     def __init__(self):
         self.primitiveTable = {}
         self.inventedTable = {}
@@ -998,7 +994,7 @@ class Mutator:
         try:
             _, summary = self.grammar.likelihoodSummary(Context.EMPTY, env,
                 tp, e, silent=True)
-        except AssertionError as err:
+        except AssertionError:
             #print(f"closedLikelihoodSummary failed on tp={tp}, e={e}, error={err}")
             pass
         if summary is not None:
@@ -1019,7 +1015,7 @@ class Mutator:
             return self.logLikelihood(tp, e, env)
 
 
-class RegisterPrimitives(object):
+class RegisterPrimitives:
     def invented(self, e): e.body.visit(self)
 
     def primitive(self, e):
@@ -1038,7 +1034,7 @@ class RegisterPrimitives(object):
     def register(e): e.visit(RegisterPrimitives())
 
 
-class PrettyVisitor(object):
+class PrettyVisitor:
     def __init__(self, Lisp=False):
         self.Lisp = Lisp
         self.numberOfVariables = 0
@@ -1074,7 +1070,7 @@ class PrettyVisitor(object):
 
     def application(self, e, environment, isFunction, isAbstraction):
         self.toplevel = False
-        s = "%s %s" % (e.f.visit(self, environment, True, False),
+        s = "{} {}".format(e.f.visit(self, environment, True, False),
                        e.x.visit(self, environment, False, False))
         if isFunction:
             return s
@@ -1116,7 +1112,7 @@ def prettyProgram(e, Lisp=False):
     return e.visit(PrettyVisitor(Lisp=Lisp), [], False, False)
 
 class EtaExpandFailure(Exception): pass
-class EtaLongVisitor(object):
+class EtaLongVisitor:
     """Converts an expression into eta-longform"""
     def __init__(self, request=None):
         self.request = request
@@ -1222,7 +1218,7 @@ def unstrip_primitive_values(e):
     
 
 # from luke
-class TokeniseVisitor(object):
+class TokeniseVisitor:
     def invented(self, e):
         return [e.body]
 

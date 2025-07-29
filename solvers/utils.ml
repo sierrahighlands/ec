@@ -1,5 +1,5 @@
 open Core
-open Unix.Select_fds
+open Core_unix.Select_fds
 open Sys
 open Obj
 
@@ -108,7 +108,7 @@ let rec map_list f = function
   | [] -> [f []]
   | (x :: xs) -> (f (x :: xs)) :: (map_list f xs)
 
-let is_invalid (x : float) = x <> x || x = Float.infinity || x = Float.neg_infinity;;
+let is_invalid (x : float) = (Stdlib.Float.is_nan x) || (Stdlib.Float.is_infinite x);;
 let is_valid = compose not is_invalid;;
 
 let rec last_one = function
@@ -133,7 +133,7 @@ let log2 = log 2.
 
 let lse x y = 
   if is_invalid x then y else if is_invalid y then x else
-  if x > y
+  if Float.(x > y)
   then x +. log (1.0 +. exp (y-.x))
   else y +. log (1.0 +. exp (x-.y))
 
@@ -144,9 +144,9 @@ let lse_list (l : float list) : float =
   List.fold_left l ~f:lse ~init:Float.neg_infinity
 
 (* log difference exponential: log(e^x - e^y) = x+log(1-e^(y-x)) *)
-let lde x y = 
-  assert(x >= y);
-  x +. log (1. -. exp (y-.x))
+let lde (x : float) (y : float) : float = 
+  assert(Float.(x >= y));
+  Float.(x + log (1. - exp (y - x)))
 
 
 let rec remove_duplicates l = 
@@ -185,7 +185,7 @@ let range n = 0 -- (n-1);;
 
 let float_interval (i : float) (s : float) (j : float) : float list = 
   let rec aux n acc =
-    if n < i then acc else aux (n-.s) (n :: acc)
+    if Float.(n < i) then acc else aux (n-.s) (n :: acc)
   in aux j []
 
 (* let time () = *)
@@ -209,7 +209,7 @@ let time_it ?verbose:(verbose=true) description callback =
 let shuffle d = begin
     Random.self_init ();
     let nd = List.map ~f:(fun c -> (Random.bits (), c)) d in
-    let sond = List.sort compare nd in
+    let sond = List.sort nd ~compare:Poly.compare in
     List.map ~f:snd sond
   end
 
@@ -238,8 +238,8 @@ let cpu_count () =
   try match Sys.os_type with 
     | "Win32" -> int_of_string (safe_get_some "CPU_count" @@ Sys.getenv "NUMBER_OF_PROCESSORS") 
     | _ ->
-      let i = Unix.open_process_in "getconf _NPROCESSORS_ONLN" in
-      let close () = ignore (Unix.close_process_in i) in
+      let i = Caml_unix.open_process_in "getconf _NPROCESSORS_ONLN" in
+      let close () = ignore (Caml_unix.close_process_in i) in
       try Scanf.bscanf (Scanf.Scanning.from_channel i)
                        "%d"
                        (fun n -> close (); n)
@@ -247,13 +247,13 @@ let cpu_count () =
         (close () ; raise e)
   with
     | Not_found | Sys_error _ | Failure _ | Scanf.Scan_failure _ 
-    | End_of_file | Unix.Unix_error (_, _, _) -> 1
+    | End_of_file | Caml_unix.Unix_error (_, _, _) -> 1
 
 
 let string_proper_prefix p s = 
   let rec loop n = 
     (n >= String.length p) ||
-    (p.[n] = s.[n] && loop (n+1))
+    (Char.equal p.[n] s.[n] && loop (n+1))
   in 
   String.length p < String.length s && loop 0
 
@@ -289,16 +289,16 @@ let print_arguments () =
 (* samplers adapted from gsl *)
 let rec uniform_positive () = 
   let u = Random.float 1.0 in
-  if u > 0.0 then u else uniform_positive ()
+  if Float.(u > 0.0) then u else uniform_positive ()
 
 let uniform_interval ~l ~u =
-  assert (u > l);
+  assert Float.(u > l);
   let x = uniform_positive() in
-  (l+.u)/.2. +. (u-.l)*.x
+  Float.((l+u)/2. + (u-l)*x)
 
 
 let rec sample_gamma a b = 
-  if a < 1.0
+  if Float.(a < 1.0)
   then
     let u = uniform_positive () in
     (sample_gamma (1.0 +. a) b) *. (u ** (1.0 /. a))
@@ -309,13 +309,13 @@ let rec sample_gamma a b =
       let rec inner_loop () = 
         let x = normal 1.0 0.0 in
         let v = 1.0 +. c *. x in
-        if v > 0.0 then (v,x) else inner_loop ()
+        if Float.(v > 0.0) then (v,x) else inner_loop ()
       in
       let (v,x) = inner_loop () in
       let v = v*.v*.v in
       let u = uniform_positive () in
-      if (u < 1.0 -. 0.0331 *. x *. x *. x *. x) ||
-         (log u < 0.5 *. x *. x +. d *. (1.0 -. v +. log v)) 
+      if Float.((u < 1.0 - 0.0331 * x * x * x * x)) ||
+         Float.((log u < 0.5 * x * x + d * (1.0 - v + log v)))
       then b *. d *. v
       else loop ()
     in loop ()
@@ -350,15 +350,15 @@ let () =
 
 
 let command_output cmd =
-  let ic, oc = Unix.open_process cmd in
-  let buf = Buffer.create 16 in
+  let ic, oc = Caml_unix.open_process cmd in
+  let buf = Stdlib.Buffer.create 16 in
   (try
      while true do
-       Buffer.add_channel buf ic 1
+       Stdlib.Buffer.add_channel buf ic 1
      done
    with End_of_file -> ());
-  let _ = Unix.close_process (ic, oc) in
-  (Buffer.contents buf)
+  let _ = Caml_unix.close_process (ic, oc) in
+  (Stdlib.Buffer.contents buf)
 
 let slice s e l =
   (*  we might want to make this always be safe *)

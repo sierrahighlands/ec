@@ -214,7 +214,7 @@ def flatten_program(p):
     string = string.replace(')', '')
     #remove '_fn' (optional)
     string = string.split(' ')
-    string = list(filter(lambda x: x is not '', string))
+    string = list(filter(lambda x: x != '', string))
     return string
 
 
@@ -266,7 +266,7 @@ class CPrimitive(Primitive):
                 for _ in range(len(ty.functionArguments()) - 1):
                     self.constraint = lambda x: lambda y: add_constraints(x, self.constraint(y))
         else: self.constraint = constraint
-        super(CPrimitive, self).__init__(name, ty, value)
+        super().__init__(name, ty, value)
 
     #def __getinitargs__(self):
     #    return (self.name, self.tp, self.value, None)

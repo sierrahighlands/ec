@@ -3,7 +3,7 @@ import torch
 def convert_dict(k, v):
     return { k: v }
 
-class CudaTransform(object):
+class CudaTransform:
     def __init__(self):
         pass
 
@@ -14,7 +14,7 @@ class CudaTransform(object):
 
         return data
 
-class SequentialBatchSampler(object):
+class SequentialBatchSampler:
     def __init__(self, n_classes):
         self.n_classes = n_classes
 
@@ -25,7 +25,7 @@ class SequentialBatchSampler(object):
         for i in range(self.n_classes):
             yield torch.LongTensor([i])
 
-class EpisodicBatchSampler(object):
+class EpisodicBatchSampler:
     def __init__(self, n_classes, n_way, n_episodes):
         self.n_classes = n_classes
         self.n_way = n_way

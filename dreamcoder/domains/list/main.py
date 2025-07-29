@@ -22,7 +22,7 @@ def retrieveJSONTasks(filename, features=False):
                   "output": bool|int|list-of-bool|list-of-int},
          "examples": [{"i": data, "o": data}]}
     """
-    with open(filename, "r") as f:
+    with open(filename) as f:
         loaded = json.load(f)
     TP = {
         "bool": tbool,
@@ -195,9 +195,7 @@ try:
 
             self.recomputeTasks = True
 
-            super(
-                LearnedFeatureExtractor,
-                self).__init__(
+            super().__init__(
                 lexicon=list(
                     self.lexicon),
                 tasks=tasks,
@@ -283,7 +281,7 @@ def main(args):
         if dataset.startswith("Lucas2.0") and dataset != "Lucas2.0-depth1":
             necessaryTasks = tasks[:105]
 
-        eprint("Unwilling to handle {} tasks, truncating..".format(len(tasks)))
+        eprint(f"Unwilling to handle {len(tasks)} tasks, truncating..")
         random.shuffle(tasks)
         del tasks[maxTasks:]
         tasks = necessaryTasks + tasks
@@ -378,7 +376,7 @@ def main(args):
     })
     
 
-    eprint("Got {} list tasks".format(len(tasks)))
+    eprint(f"Got {len(tasks)} list tasks")
     split = args.pop("split")
     if split:
         train_some = defaultdict(list)

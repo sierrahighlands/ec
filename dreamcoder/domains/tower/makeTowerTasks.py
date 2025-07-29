@@ -22,7 +22,7 @@ class SupervisedTower(Task):
         self.original = program
         state, self.plan = program.evaluate([])(_empty_tower)(TowerState())
         self.hand = state.hand
-        super(SupervisedTower, self).__init__(name, arrow(ttower,ttower), [],
+        super().__init__(name, arrow(ttower,ttower), [],
                                               features=[])
         self.specialTask = ("supervisedTower",
                             {"plan": self.plan})
@@ -515,7 +515,6 @@ if __name__ == "__main__":
     print("maximum tower height",max(towerHeight(simulateWithoutPhysics(f.plan)) for f in ts ))
 
 
-    from pylab import imshow,show
     SupervisedTower.exportMany("/tmp/every_tower.png",ts,shuffle=False)
     
     for j,t in enumerate(ts):

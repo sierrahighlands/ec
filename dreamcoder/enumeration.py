@@ -2,9 +2,42 @@ from dreamcoder.likelihoodModel import AllOrNothingLikelihoodModel
 from dreamcoder.grammar import *
 from dreamcoder.utilities import get_root_dir
 
+import threading, queue, functools
+import dill
 import os
 import traceback
 import subprocess
+
+
+def _ThreadWrapper(solver, *args, **kwargs):
+    """
+    Execute `solver(*args, **kwargs)` in a background thread, then
+    return the result.  Defined at module scope, so it *is* picklable
+    under the spawn start-method.
+    """
+    out = queue.Queue()
+
+    def _run():
+        q      = kwargs.pop("q")
+        ID     = kwargs.pop("ID")
+        try:
+            result = solver(*args, **kwargs)
+            q.put(dill.dumps({"result": "success",
+                            "ID": ID,
+                            "value": result}))
+        except Exception as e:
+            q.put(dill.dumps({"result": "failure",
+                            "exception": e,
+                            "stacktrace": traceback.format_exc(),
+                            "ID": ID}))
+
+        # push a copy into the local queue so _ThreadWrapper can return
+        out.put(result if 'result' in locals() else None)
+
+    t = threading.Thread(target=_run)
+    t.start()
+    t.join()
+    return out.get()
 
 
 def multicoreEnumeration(g, tasks, _=None,
@@ -228,29 +261,15 @@ def multicoreEnumeration(g, tasks, _=None,
 
     return [frontiers[t] for t in tasks], bestSearchTime
 
-def wrapInThread(f):
-    """
-    Returns a function that is designed to be run in a thread/threadlike process.
-    Result will be either put into the q
-    """
-    import dill
 
-    def _f(*a, **k):
-        q = k.pop("q")
-        ID = k.pop("ID")
-
-        try:
-            r = f(*a, **k)
-            q.put(dill.dumps({"result": "success",
-                   "ID": ID,
-                   "value": r}))
-        except Exception as e:
-            q.put(dill.dumps({"result": "failure",
-                   "exception": e,
-                   "stacktrace": traceback.format_exc(),
-                   "ID": ID}))
-            return
-    return _f
+def wrapInThread(solver):
+    """
+    Return a picklable callable that will run `solver` in a background
+    thread via `_ThreadWrapper`.  A `functools.partial` object is
+    picklable because pickle can re-import `functools` and rebuild the
+    call object.
+    """
+    return functools.partial(_ThreadWrapper, solver)
 
 
 def solveForTask_ocaml(_=None,

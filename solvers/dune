@@ -1,0 +1,12 @@
+(env
+ (dev (flags (:standard -w -a -warn-error -A)))
+ (release 
+  (flags (:standard -O3 -unboxed-types -w -a -warn-error -A))))
+
+(executables
+  (names solver compression helmholtz geomDrawLambdaString geomDrawFile 
+         geomTest logoTest logoDrawString logoSequenceString protonet_tester client versionDemo)
+  (ocamlopt_flags (:standard -O3 -unboxed-types -nodynlink))
+  (libraries core core_unix re2 yojson geomLib logoLib ocaml-protoc zmq)
+  (preprocess (pps ppx_jane ppx_js_style -allow-unannotated-ignores -allow-toplevel-expression))
+)

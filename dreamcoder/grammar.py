@@ -20,14 +20,14 @@ class NoCandidates(Exception):
     pass
 
 
-class Grammar(object):
+class Grammar:
     def __init__(self, logVariable, productions, continuationType=None):
         self.logVariable = logVariable
         self.productions = productions
 
         self.continuationType = continuationType
 
-        self.expression2likelihood = dict((p, l) for l, _, p in productions)
+        self.expression2likelihood = {p: l for l, _, p in productions}
         self.expression2likelihood[Index(0)] = self.logVariable
 
     def randomWeights(self, r):
@@ -91,9 +91,9 @@ class Grammar(object):
         lines += ["%f\tt0\t$_" % self.logVariable]
         for l, t, p in sorted(self.productions, key=productionKey):
             if l is not None:
-                l = "%f\t%s\t%s" % (l, t, p)
+                l = "{:f}\t{}\t{}".format(l, t, p)
             else:
-                l = "-Inf\t%s\t%s" % (t, p)
+                l = "-Inf\t{}\t{}".format(t, p)
             if not t.isArrow() and isinstance(p, Invented):
                 try:
                     l += "\teval = %s" % (p.evaluate([]))
@@ -745,7 +745,7 @@ class Grammar(object):
                          for l, t, p in self.productions],
                        continuationType=self.continuationType)
 
-class LikelihoodSummary(object):
+class LikelihoodSummary:
     '''Summarizes the terms that will be used in a likelihood calculation'''
 
     def __init__(self):
@@ -754,9 +754,9 @@ class LikelihoodSummary(object):
         self.constant = 0.
 
     def __str__(self):
-        return """LikelihoodSummary(constant = %f,
-uses = {%s},
-normalizers = {%s})""" % (self.constant,
+        return """LikelihoodSummary(constant = {:f},
+uses = {{{}}},
+normalizers = {{{}}})""".format(self.constant,
                           ", ".join(
                               "%s: %d" % (k,
                                           v) for k,
@@ -821,7 +821,7 @@ normalizers = {%s})""" % (self.constant,
                     possibleUses, actualUses)
 
 
-class Uses(object):
+class Uses:
     '''Tracks uses of different grammar productions'''
 
     def __init__(self, possibleVariables=0., actualVariables=0.,
@@ -1283,7 +1283,7 @@ def batchLikelihood(jobs):
     with timing(f"Calculated {len(programsAndRequests)} likelihood summaries"):
         summary = {(program, request): superGrammar.closedLikelihoodSummary(request, program)
                    for program, request in programsAndRequests}
-    with timing(f"Calculated log likelihoods from summaries"):
+    with timing("Calculated log likelihoods from summaries"):
         response = {}
         for program, request, grammar in jobs:
             fast = summary[(program, request)].logLikelihood_overlyGeneral(grammar)
@@ -1756,8 +1756,7 @@ class PCFG():
                         for _ in range(nonterminals) ]
         for cost in range(int(100/resolution)):
             for skeleton, skeleton_cost in zip(skeletons, skeleton_costs):
-                for e in complete_skeleton(cost-skeleton_cost, skeleton):                    
-                    yield e
+                yield from complete_skeleton(cost-skeleton_cost, skeleton)
 
         
 

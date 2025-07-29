@@ -11,7 +11,7 @@ Note: this requires a container with sklearn installed. A sample container is av
 try:
     import binutil  # required to import from dreamcoder modules
 except ModuleNotFoundError:
-    import bin.binutil  # alt import if called as module
+    pass  # alt import if called as module
 
 from dreamcoder.dreamcoder import *
 import dill
@@ -23,8 +23,6 @@ from matplotlib.offsetbox import OffsetImage, AnnotationBbox
 from dreamcoder.utilities import *
 import matplotlib
 plot.style.use('seaborn-whitegrid')
-import matplotlib.colors as colors
-import matplotlib.cm as cm
 
 import itertools
 
@@ -43,7 +41,7 @@ def loadfun(x):
                 result = dill.load(handle)
         return result
 
-class Bunch(object):
+class Bunch:
         def __init__(self, d):
                 self.__dict__.update(d)
 
@@ -356,14 +354,14 @@ def plotEmbeddingWithLabels(embeddings, labels, title, exportPath, xlabel=None, 
         plot.tick_params(axis='both', left='off', top='off', right='off', bottom='off', labelleft='off', labeltop='off', labelright='off', labelbottom='off')
         plot.grid(False)
 
-        if colorLabeling is 'text':
+        if colorLabeling == 'text':
                 colorLabels = textNamesToLabels(labels)
                 import matplotlib.patches as mpatches
                 patches = [mpatches.Patch(color=cmap(i), label=textTaskPrettyNames[i]) for i in range(len(textTaskPrettyNames))]
                 legend=plot.legend(handles=patches, frameon=True, loc='upper center', bbox_to_anchor=(0.5, -0.02),
           ncol=5)
                 plot.title("Text Processing", fontsize=20)
-        if colorLabeling is 'list':
+        if colorLabeling == 'list':
                 cmap = matplotlib.cm.get_cmap('tab10')
                 prettyNames = sorted(list(set(listTasks.values())))
                 colorLabels = listNamesToLabels(labels)
@@ -377,12 +375,12 @@ def plotEmbeddingWithLabels(embeddings, labels, title, exportPath, xlabel=None, 
         for i, label in enumerate(labels):
                 x, y = embeddings[i, 0], embeddings[i, 1]
                         
-                if colorLabeling is "text" or colorLabeling is "list":
+                if colorLabeling == "text" or colorLabeling == "list":
                         plot.scatter(x,y, color=cmap(colorLabels[i]), s=150, alpha=0.85)
                 else:
                         plot.scatter(x,y, color=colors[i], s=500)
 
-                if colorLabeling is "text" or colorLabeling is "list":
+                if colorLabeling == "text" or colorLabeling == "list":
                         pass
                 else:
                         plot.text(x+0.02, y+0.02, label, fontsize=20)
@@ -394,7 +392,7 @@ def plotEmbeddingWithLabels(embeddings, labels, title, exportPath, xlabel=None, 
 
 
         print("Exporting: " + exportPath)
-        if colorLabeling is "text" or colorLabeling is "list":
+        if colorLabeling == "text" or colorLabeling == "list":
                 plot.savefig(exportPath, bbox_extra_artists=(legend,), bbox_inches='tight')
         else:
                 plot.savefig(exportPath)
@@ -586,9 +584,9 @@ def printTaskExamples(taskType, task):
         print(task.name)
         for example in task.examples:
                 if taskType == 'text':
-                        print("%s -> %s" % ("".join(example[0][0]), "".join(example[1])))
+                        print("{} -> {}".format("".join(example[0][0]), "".join(example[1])))
                 if taskType == 'list':
-                        print("%s -> %s" % (str(example[0][0]), str(example[1])))
+                        print("{} -> {}".format(str(example[0][0]), str(example[1])))
                 else:
                         print(example)
         print('\n')
@@ -600,7 +598,7 @@ def formattedName(metricToCluster, item):
                 raw_name = item.name
 
         # Replace lambda instances.
-        raw_name = raw_name.replace(u'lambda', u'λ')
+        raw_name = raw_name.replace('lambda', 'λ')
         if(len(raw_name)) > 100:
                 return raw_name[:50] + "\n" + raw_name[50:]
         else:
@@ -629,7 +627,6 @@ def plotTSNE(resultPaths,
              printExamples=None):
         """Plots TSNE clusters of the given metrics. Requires Sklearn."""
 
-        from sklearn.manifold import TSNE
 
         if metricsToCluster is None:
                 return
@@ -843,7 +840,7 @@ def getClusterIntersections(allMetricClusters):
                                                 intersections[j].union((task1.name, task2.name))
                                                 break
                                 if shouldAppend:
-                                        intersections.append(set((task1.name, task2.name)))
+                                        intersections.append({task1.name, task2.name})
                 print(intersections)
                 assert False
 

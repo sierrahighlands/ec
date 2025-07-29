@@ -11,7 +11,7 @@ class EvaluationTimeout(Exception):
 EVALUATIONTABLE = {}
 
 
-class Task(object):
+class Task:
     def __init__(self, name, request, examples, features=None, cache=False):
         '''request: the type of this task
         examples: list of tuples of (input, output). input should be a tuple, with one entry for each argument
@@ -44,12 +44,12 @@ class Task(object):
     def __hash__(self): return hash(self.name)
 
     def describe(self):
-        description = ["%s : %s" % (self.name, self.request)]
+        description = ["{} : {}".format(self.name, self.request)]
         for xs, y in self.examples:
             if len(xs) == 1:
-                description.append("f(%s) = %s" % (xs[0], y))
+                description.append("f({}) = {}".format(xs[0], y))
             else:
-                description.append("f%s = %s" % (xs, y))
+                description.append("f{} = {}".format(xs, y))
         return "\n".join(description)
 
     def predict(self, f, x):
@@ -162,9 +162,7 @@ class DifferentiableTask(Task):
         self.specialTask = ("differentiable",
                             arguments)
 
-        super(
-            DifferentiableTask,
-            self).__init__(
+        super().__init__(
             name,
             request,
             examples,
@@ -218,7 +216,7 @@ def l1loss(prediction, target):
     return abs(prediction - target)
 
 
-class PlaceholderVisitor(object):
+class PlaceholderVisitor:
     def __init__(self): self.parameters = []
 
     def primitive(self, e):

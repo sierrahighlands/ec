@@ -31,7 +31,7 @@ def load_image_path(path):
 
 class PretrainedProtonetDistScore(nn.Module):
     def __init__(self, path):
-        super(PretrainedProtonetDistScore, self).__init__()
+        super().__init__()
         print("LOADING TRAINED MODEL")
         self.model = torch.load(path)
         print("LOADED TRAINED MODEL")

@@ -9,7 +9,7 @@ import subprocess
 import math
 import pickle as pickle
 from itertools import chain
-import heapq
+import heapq 
 
 import hashlib
 
@@ -20,7 +20,7 @@ def computeMD5hash(my_string):
     return m.hexdigest()
 
 
-class Thunk(object):
+class Thunk:
     # A class for lazy evaluation
     def __init__(self, thing):
         self.thing = thing
@@ -45,7 +45,7 @@ def eprint(*args, **kwargs):
     flushEverything()
 
 
-class Bunch(object):
+class Bunch:
     def __init__(self, d):
         self.__dict__.update(d)
 
@@ -70,7 +70,7 @@ def curry(fn):
 class Curried:
     def __init__(self, f, arguments=None, arity=None):
         if arity is None:
-            arity = len(inspect.getargspec(f)[0])
+            arity = len(inspect.getfullargspec(f).args)
         self.f = f
         self.arity = arity
         if arguments is None: arguments = []
@@ -152,15 +152,27 @@ def updateTaskSummaryMetrics(taskSummaryMetrics, newMetricsDict, key):
 NEGATIVEINFINITY = float('-inf')
 POSITIVEINFINITY = float('inf')
 
-PARALLELMAPDATA = None
-PARALLELBASESEED = None
+
+def _parallelMapWorker(args):
+    """
+    Helper for multiprocessing.Pool.
+    args = (f, xs, j, base_seed)
+    Executes f on slice j of each iterable in xs.
+    """
+    f, xs, j, base_seed = args
+    if base_seed is not None:
+        random.seed(base_seed + j)          # deterministic but unique per job
+    try:
+        return f(*[x[j] for x in xs])
+    except Exception:
+        eprint("Exception in worker during parallelMap:\n" +
+               traceback.format_exc())
+        raise
 
 
 def parallelMap(numberOfCPUs, f, *xs, chunksize=None, maxtasksperchild=None, memorySensitive=False,
                 seedRandom=False):
     """seedRandom: Should each parallel worker be given a different random seed?"""
-    global PARALLELMAPDATA
-    global PARALLELBASESEED
 
     if memorySensitive:
         memoryUsage = getMemoryUsageFraction()/100.
@@ -180,11 +192,7 @@ def parallelMap(numberOfCPUs, f, *xs, chunksize=None, maxtasksperchild=None, mem
     for x in xs:
         assert len(x) == n
 
-    assert PARALLELMAPDATA is None    
-    PARALLELMAPDATA = (f, xs)
-    assert PARALLELBASESEED is None
-    if seedRandom:
-        PARALLELBASESEED = random.random()
+    base_seed = random.random() 
 
     from multiprocessing import Pool
 
@@ -197,12 +205,13 @@ def parallelMap(numberOfCPUs, f, *xs, chunksize=None, maxtasksperchild=None, mem
     if chunksize is None:
         chunksize = max(1, n // (numberOfCPUs * 2))
     pool = Pool(numberOfCPUs, maxtasksperchild=maxtasksperchild)
-    ys = pool.map(parallelMapCallBack, permutation,
-                  chunksize=chunksize)
+
+    # Build a list of arg-tuples: (f, xs, jobIndex, base_seed)
+    job_args = [(f, xs, j, base_seed) for j in permutation]
+
+    ys = pool.map(_parallelMapWorker, job_args, chunksize=chunksize)
     pool.terminate()
 
-    PARALLELMAPDATA = None
-    PARALLELBASESEED = None
     return [ys[inversePermutation[j]] for j in range(n)]
 
 
@@ -313,26 +322,17 @@ def callFork(f, *arguments, **kw):
     return ys[0]
 
 
-PARALLELPROCESSDATA = None
-
-
 def launchParallelProcess(f, *a, **k):
-    global PARALLELPROCESSDATA
-
-    PARALLELPROCESSDATA = [f, a, k]
-
     from multiprocessing import Process
-    p = Process(target=_launchParallelProcess, args=tuple([]))
+    p = Process(target=_launchParallelProcess, args=(f, a, k))
     p.start()
     PARALLELPROCESSDATA = None
     return p
 
 
-def _launchParallelProcess():
-    global PARALLELPROCESSDATA
-    [f, a, k] = PARALLELPROCESSDATA
+def _launchParallelProcess(f, arguments, keywordArguments):
     try:
-        f(*a, **k)
+        f(*arguments, **keywordArguments)
     except Exception as e:
         eprint(
             "Exception in worker during forking:\n%s" %
@@ -343,7 +343,6 @@ def _launchParallelProcess():
 def jsonBinaryInvoke(binary, message):
     import json
     import subprocess
-    import os
 
     message = json.dumps(message)
     try:
@@ -449,7 +448,7 @@ def callCompiled(f, *arguments, **keywordArguments):
     return result
 
 
-class timing(object):
+class timing:
     def __init__(self, message):
         self.message = message
 
@@ -462,9 +461,9 @@ class timing(object):
         if isinstance(self.message, str): message = self.message
         elif callable(self.message): message = self.message(dt)
         else: assert False, "Timing message should be string function"
-        eprint("%s in %.1f seconds" % (message, dt))
+        eprint("{} in {:.1f} seconds".format(message, dt))
 
-class random_seed(object):
+class random_seed:
     def __init__(self, seed):
         self.seed = seed
 
@@ -724,7 +723,7 @@ def crossProduct(a, b):
             yield x, y
 
 
-class PQ(object):
+class PQ:
     """why the fuck does Python not wrap this in a class"""
 
     def __init__(self):

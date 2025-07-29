@@ -3,7 +3,6 @@ Deprecated network.py module. This file only exists to support backwards-compati
 with old pickle files. See lib/__init__.py for more information.
 """
 
-from __future__ import print_function
 
 import torch
 import torch.nn as nn
@@ -50,7 +49,7 @@ class Network(nn.Module):
         :param list input_vocabulary: list of possible inputs
         :param list target_vocabulary: list of possible targets
         """
-        super(Network, self).__init__()
+        super().__init__()
         self.h_input_encoder_size = hidden_size
         self.h_output_encoder_size = hidden_size
         self.h_decoder_size = hidden_size
@@ -129,7 +128,7 @@ class Network(nn.Module):
     def __getstate__(self):
         if hasattr(self, 'opt'):
             return dict([(k, v) for k, v in self.__dict__.items(
-            ) if k is not 'opt'] + [('optstate', self.opt.state_dict())])
+            ) if k != 'opt'] + [('optstate', self.opt.state_dict())])
             # return {**{k:v for k,v in self.__dict__.items() if k is not 'opt'},
             #         'optstate': self.opt.state_dict()}
         else:

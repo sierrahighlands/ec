@@ -3,7 +3,7 @@ from dreamcoder.program import *
 from dreamcoder.task import Task
 
 
-class FrontierEntry(object):
+class FrontierEntry:
     def __init__(
             self,
             program,
@@ -32,7 +32,7 @@ class FrontierEntry(object):
                              logLikelihood=self.logLikelihood)
 
 
-class Frontier(object):
+class Frontier:
     def __init__(self, frontier, task):
         self.entries = frontier
         self.task = task
@@ -168,14 +168,14 @@ class Frontier(object):
         if self.empty:
             return "MISS " + self.task.name
         best = self.bestPosterior
-        return "HIT %s w/ %s ; log prior = %f ; log likelihood = %f" % (
+        return "HIT {} w/ {} ; log prior = {:f} ; log likelihood = {:f}".format(
             self.task.name, best.program, best.logPrior, best.logLikelihood)
 
     def summarizeFull(self):
         if self.empty:
             return "MISS " + self.task.name
         return "\n".join([self.task.name] +
-                         ["%f\t%s" % (e.logPosterior, e.program)
+                         ["{:f}\t{}".format(e.logPosterior, e.program)
                           for e in self.normalize()])
 
     @staticmethod

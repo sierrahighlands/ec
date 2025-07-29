@@ -69,7 +69,7 @@ def _moveHand(n):
 def _reverseHand(k):
     return lambda s: k(s.reverse())
     
-class TowerContinuation(object):
+class TowerContinuation:
     def __init__(self, x, w, h):
         self.x = x
         self.w = w*2
