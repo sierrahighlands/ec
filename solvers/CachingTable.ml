@@ -96,14 +96,14 @@ module CachingTable = struct
       (match m.oldest_key with
        | None -> m.oldest_key <- Some(entry)
        | Some(_) -> ());
-      match Hashtbl.add m.mapping ~key:k ~data:(v, entry) with
+      (match Hashtbl.add m.mapping ~key:k ~data:(v, entry) with
         | `Ok        -> ()                 (* inserted successfully *)
-        | `Duplicate -> assert false       (* logic error *)
+        | `Duplicate -> assert false);       (* logic error *)
       collect m
 
     | Some((_,entry)) ->
       Hashtbl.set m.mapping ~key:k ~data:(v, entry);
-      refresh m entry
+    refresh m entry
 
   let check_consistency m =
     let rec forward e =
@@ -139,8 +139,8 @@ module CachingTable = struct
     (match m.newest_key, m.oldest_key with
      | None, None -> ()
      | Some(newest), Some(oldest) ->
-       (assert (oldest.previous = None);
-        assert (newest.next = None);
+       (assert (Option.is_none oldest.previous);
+        assert (Option.is_none newest.next);
         forward oldest;
         backward newest)
      | None, Some(_) -> assert (false)

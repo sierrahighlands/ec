@@ -29,7 +29,7 @@ let deserialize_frontier j =
 
 let serialize_frontier f =
   let open Yojson.Basic in
-  let j : json =
+  let j : t =
     `Assoc(["request",serialize_type f.request;
             "programs",`List(f.programs |> List.map ~f:(fun (p,l) ->
                 `Assoc(["program",`String(string_of_program p);
@@ -110,7 +110,7 @@ let string_of_state {skeleton;context;path;cost} =
 let state_finished {path;skeleton;} =
   match skeleton with
   | Primitive(_,"??",_) -> false
-  | _ -> path = []
+  | _ -> List.is_empty path
 
 let initial_best_first_state request (g : grammar) =
   {skeleton = primitive_unknown request g;
@@ -219,37 +219,37 @@ let best_first_enumeration ?lower_bound:(lower_bound=None)
   let completed = ref [] in
   
   let pq =
-  Heap.create
+  Pairing_heap.create
       ~cmp:(fun s1 s2 ->
               let c = s1.cost -. s2.cost in
-              if c < 0. then -1 else if c > 0. then 1 else 0) ()
+              if Float.(c < 0.) then -1 else if Float.(c > 0.) then 1 else 0) ()
   in
-  Heap.add pq (initial_best_first_state request cg.no_context);
+  Pairing_heap.add pq (initial_best_first_state request cg.no_context);
 
-  while Heap.length pq > 0 && Heap.length pq < frontier_size do
-    let best = Heap.pop_exn pq in
+  while Pairing_heap.length pq > 0 && Pairing_heap.length pq < frontier_size do
+    let best = Pairing_heap.pop_exn pq in
     assert (not (state_finished best));
     (* Printf.printf "\nParent:\n%s\n" (string_of_state best); *)
     state_successors ~maxFreeParameters:maxFreeParameters cg best |> List.iter ~f:(fun child ->
         if state_finished child
         then
-          (if lower_bound <= child.cost && child.cost < upper_bound then completed := child :: !completed else ())
+          (if Float.(lower_bound <= child.cost && child.cost < upper_bound) then completed := child :: !completed else ())
         else
-          (if child.cost < upper_bound then Heap.add pq child else ()))
+          (if Float.(child.cost < upper_bound) then Pairing_heap.add pq child else ()))
   done;
 
   (!completed,
-   Heap.to_list pq)
+   Pairing_heap.to_list pq)
 
       
 (* Depth first enumeration *)
 let enumeration_timeout = ref Float.max_value;;
 let enumeration_timeout_starting = ref Float.max_value;;
-let enumeration_timed_out() = Unix.time() > !enumeration_timeout;;
-let enumeration_timeout_elapsed() = Unix.time() -. !enumeration_timeout_starting;;
+let enumeration_timed_out() = Float.(Core_unix.time() > !enumeration_timeout);;
+let enumeration_timeout_elapsed() = Core_unix.time() -. !enumeration_timeout_starting;;
 let set_enumeration_timeout dt =
-  enumeration_timeout_starting := Unix.time();
-  enumeration_timeout := Unix.time() +. dt;;
+  enumeration_timeout_starting := Core_unix.time();
+  enumeration_timeout := Core_unix.time() +. dt;;
 
 
 let rec enumerate_programs' (cg : contextual_grammar) (g: grammar) (context: tContext) (request: tp) (environment: tp list)
@@ -262,7 +262,7 @@ let rec enumerate_programs' (cg : contextual_grammar) (g: grammar) (context: tCo
     (callBack: program -> tContext -> float -> int -> unit) : unit =
   (* Enumerates programs satisfying: lowerBound <= MDL < upperBound *)
   (* INVARIANT: request always has the current context applied to it already *)
-  if enumeration_timed_out() || maximumDepth < 1 || upper_bound < 0.0 then () else
+  if enumeration_timed_out() || maximumDepth < 1 || Float.(upper_bound < 0.) then () else
     match request with
     | TCon("->",[argument_type;return_type],_) ->
       let newEnvironment = argument_type :: environment in
@@ -277,8 +277,8 @@ let rec enumerate_programs' (cg : contextual_grammar) (g: grammar) (context: tCo
       let candidates = unifying_expressions g environment request context in
       candidates |>
       List.iter ~f:(fun (candidate, argument_types, context, ll) ->
-          let mdl = 0.-.ll in
-          if mdl >= upper_bound ||
+          let mdl = 0. -. ll in
+          if Float.(mdl >= upper_bound) ||
              (match parent with
               | None -> false
               | Some((p,j)) -> violates_symmetry p candidate j)
@@ -310,11 +310,11 @@ and
     (callBack: program -> tContext -> float -> int -> unit) : unit =
   (* Enumerates application chains satisfying: lowerBound <= MDL < upperBound *)
   (* returns the log likelihood of the arguments! not the log likelihood of the application! *)
-  if enumeration_timed_out() || maximumDepth < 1 || upper_bound < 0.0 then () else
+  if enumeration_timed_out() || maximumDepth < 1 || Float.(upper_bound < 0.0) then () else
     match argument_requests with
     | [] -> (* not a function so we don't need any applications *)
       begin
-        if lower_bound <= 0. && 0. < upper_bound then
+        if Float.(lower_bound <= 0. && 0. < upper_bound) then
           (* match f with
            * | Apply(Apply(Primitive(_,function_name,_),first_argument),second_argument)
            *   when violates_commutative function_name first_argument second_argument -> ()
@@ -337,7 +337,7 @@ and
              cg k environment
              later_arguments a
              (lower_bound+.ll) (upper_bound+.ll)
-             (fun a k a_ll fp' -> callBack a k (a_ll+.ll) (fp + fp')))
+             (fun a k a_ll fp' -> callBack a k (a_ll +. ll) (fp + fp')))
 
 let dfs_around_skeleton cg ~maxFreeParameters ~lower_bound ~upper_bound state k =
   let rec free = function
@@ -430,7 +430,7 @@ let multicore_enumeration ?extraQuiet:(extraQuiet=false) ?final:(final=fun () ->
   let fringe = fringe |>
                List.sort ~compare:(fun s1 s2 ->
                    let d = s1.cost -. s2.cost in
-                   if d > 0. then 1 else if d < 0. then -1 else 0)
+                   if Float.(d > 0.) then 1 else if Float.(d < 0.) then -1 else 0)
   in
 
   if cores > 1 then
@@ -438,11 +438,11 @@ let multicore_enumeration ?extraQuiet:(extraQuiet=false) ?final:(final=fun () ->
                   List.map ~f:(fun s () -> continuation s) in
     let fringe_results = parallel_work ~nc:cores ~chunk:1 ~final:final actions in
     (* ignore(time_it "Evaluated finished programs" (fun () -> *)
-    finished |> List.iter ~f:(fun s -> k s.skeleton (0.-.s.cost));
+    finished |> List.iter ~f:(fun s -> k s.skeleton (0. -. s.cost));
     final() :: fringe_results
   else begin 
     List.iter ~f:continuation fringe;
-    finished |> List.iter ~f:(fun s -> k s.skeleton (0.-.s.cost));
+    finished |> List.iter ~f:(fun s -> k s.skeleton (0. -. s.cost));
     [final()]
   end
 ;;

@@ -182,22 +182,30 @@ let rec unify context t1 t2 : tContext =
       List.fold2_exn ~init:context as1 as2 ~f:unify
     | _ -> raise UnificationFailure
 
-let instantiate_type k t = 
+
+let instantiate_type k t =
   let substitution = ref [] in
-  let k = ref k in
+  let kref = ref k in
+
   let rec instantiate j =
-    if not (is_polymorphic j) then j else 
+    if not (is_polymorphic j) then j else
     match j with
-      | TID(i) ->
-        (try List.Assoc.find_exn ~equal:(fun a b -> a = b) !substitution i
-	 with Not_found->
-    let (t,k') = makeTID !k in
-    k := k';
-    substitution := (i,t)::!substitution;
-    t)
-    | TCon(k,js,_) -> kind k (List.map ~f:instantiate js)
-  in let q = instantiate t in
-  (!k, q)
+    | TID i ->
+        begin
+          (* if i is an int, Int.equal is better; Poly.equal is fine too *)
+          match List.Assoc.find !substitution ~equal:Int.equal i with
+          | Some t' -> t'
+          | None ->
+              let (t', k') = makeTID !kref in
+              kref := k';
+              substitution := (i, t') :: !substitution;
+              t'
+        end
+    | TCon (knd, js, _) ->
+        kind knd (List.map js ~f:instantiate)
+  in
+  let q = instantiate t in
+  (!kref, q)
 
 let rec add_constant_to_type_variables c t =
   match t with
@@ -218,16 +226,25 @@ let instantiate_type' context_reference t =
   
 
 (* puts a type into normal form *)
-let canonical_type t = 
+let canonical_type t =
   let next = ref 0 in
-  let substitution = ref [] in
-  let rec canon q = 
-    match q with
-    | TID(i) -> (try TID(List.Assoc.find_exn ~equal:(=) !substitution i)
-		 with Not_found ->
-                   substitution := (i,!next)::!substitution; next := (1+ !next); TID(!next-1))
-    | TCon(k,a,_) -> kind k (List.map ~f:canon a)
-  in canon t
+  let substitution = ref ([] : (int * int) list) in  (* adjust types if your IDs aren't ints *)
+
+  let rec canon = function
+    | TID i ->
+        begin
+          match List.Assoc.find !substitution ~equal:Int.equal i with
+          | Some j -> TID j
+          | None ->
+              let j = !next in
+              next := j + 1;
+              substitution := (i, j) :: !substitution;
+              TID j
+        end
+    | TCon (k, a, _) ->
+        kind k (List.map a ~f:canon)
+  in
+  canon t
 
 let rec next_type_variable t = 
   match t with
@@ -240,20 +257,26 @@ let next_type_variable_many ts =
   List.fold_left ~f:max ~init:0 (List.map ~f:next_type_variable ts)
 
 (* puts types into normal form *)
-let canonical_types ts = 
+let canonical_types ts =
   let next = ref 0 in
-  let substitution = ref [] in
-  let rec canon q = 
-    match q with
-    | TID(i) ->
-      (try TID(List.Assoc.find_exn ~equal:(=) !substitution i)
-       with Not_found ->
-         substitution := (i,!next)::!substitution;
-         next := (1 + !next);
-         TID(!next-1))
-    | TCon(_,_,false) -> q
-    | TCon(k,a,true) -> kind k (List.map ~f:canon a)
-  in ts |> List.map ~f:canon
+  let substitution = ref ([] : (int * int) list) in  (* adjust if your TID id isn't int *)
+
+  let rec canon = function
+    | TID i ->
+        let j =
+          match List.Assoc.find !substitution ~equal:Int.equal i with
+          | Some j -> j
+          | None ->
+              let j = !next in
+              next := j + 1;
+              substitution := (i, j) :: !substitution;
+              j
+        in
+        TID j
+    | TCon (_, _, false) as q -> q
+    | TCon (k, a, true) -> kind k (List.map a ~f:canon)
+  in
+  List.map ts ~f:canon
 
 (* tries to instantiate a universally quantified type with a given request *)
 (* let instantiated_type universal_type requested_type = 

@@ -1,6 +1,6 @@
 from dreamcoder.likelihoodModel import AllOrNothingLikelihoodModel
 from dreamcoder.grammar import *
-from dreamcoder.utilities import get_root_dir
+from dreamcoder.utilities import *
 
 import threading, queue, functools
 import dill
@@ -181,15 +181,19 @@ def multicoreEnumeration(g, tasks, _=None,
             # Launch some more jobs until all of the CPUs are being used
             availableCPUs = CPUs - activeCPUs
             allocation = allocateCPUs(availableCPUs, freeJobs)
+
+            eprint("in enumeration before starting jobs, are all the primitives in Primitive.GLOBALS? ", Primitive.GLOBALS)
+
             for j in freeJobs:
                 if allocation[j] == 0:
                     continue
                 g, request = j[:2]
                 bi = budgetIncrement(lowerBounds[j])
                 thisTimeout = enumerationTimeout - stopwatches[j].elapsed
-                eprint("(frontend) Launching %s (%d tasks) w/ %d CPUs. %f <= MDL < %f. Timeout %f." %
-                       (request, len(jobs[j]), allocation[j], lowerBounds[j], lowerBounds[j] + bi, thisTimeout))
+                eprint("(frontend) Launching job %i %s (%d tasks) w/ %d CPUs. %f <= MDL < %f. Timeout %f." %
+                       (nextID, request, len(jobs[j]), allocation[j], lowerBounds[j], lowerBounds[j] + bi, thisTimeout))
                 stopwatches[j].start()
+                eprint("does job ", j," in enumeration have all the primitives in Primitive.GLOBALS? ", Primitive.GLOBALS)
                 parallelCallback(wrapInThread(solver),
                                  q=q, g=g, ID=nextID,
                                  elapsedTime=stopwatches[j].elapsed,
@@ -269,6 +273,7 @@ def wrapInThread(solver):
     picklable because pickle can re-import `functools` and rebuild the
     call object.
     """
+    eprint("does wrap in thread have all the primitives in Primitive.GLOBALS? ", Primitive.GLOBALS)
     return functools.partial(_ThreadWrapper, solver)
 
 
@@ -283,6 +288,8 @@ def solveForTask_ocaml(_=None,
                        evaluationTimeout=None, maximumFrontiers=None):
 
     import json
+
+    eprint("does ocaml solver have all the primitives in Primitive.GLOBALS? ", Primitive.GLOBALS)
 
     def taskMessage(t):
         m = {
@@ -320,7 +327,7 @@ def solveForTask_ocaml(_=None,
     
 
     try:
-        solver_file = os.path.join(get_root_dir(), 'solver')
+        solver_file = os.path.join(get_ocamlbinary_dir(), 'solver.exe')
         process = subprocess.Popen(solver_file,
                                    stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE)
@@ -344,7 +351,16 @@ def solveForTask_ocaml(_=None,
     for t in tasks:
         solutions = response[t.name]
         for e in solutions:
-            p=Program.parse(e["program"])
+            # p=Program.parse(e["program"])
+            try: p=Program.parse(e["program"])
+            except: 
+                # eprint("the full response: ", response)
+                # eprint()
+                eprint("the task: ", t)
+                # eprint("message: ", message)
+                eprint("the failed to parse program: ", e["program"])
+                eprint("is there a higher order primitive?: ", json.dumps(json.loads(message)["DSL"]) )
+                assert False, "Failed to parse program in solutions: %s" % solutions
             try: g.logLikelihood(t.request, p)
             except:
                 eprint(t, p, "TYPING ERROR")

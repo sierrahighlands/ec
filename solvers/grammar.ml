@@ -5,6 +5,8 @@ open Type
 open Program
 open FastType
 
+open Yojson.Basic
+
 
 type grammar = {
   logVariable: float;
@@ -86,14 +88,14 @@ let unifying_expressions g environment request context : (program*tp list*tConte
         else None)
   in
   let variable_candidates = match (variable_candidates, g.continuation_type) with
-      | (_ :: _, Some(t)) when t = request -> 
+      | (_ :: _, Some(t)) when tp_eq t request -> 
         let terminal_indices = List.filter_map variable_candidates ~f:(fun (p,t,_,_) ->
-            if t = [] then Some(get_index_value p) else None) in
-        if terminal_indices = [] then variable_candidates else
+            if List.is_empty t then Some(get_index_value p) else None) in
+        if List.is_empty terminal_indices then variable_candidates else
           let smallest_terminal_index = fold1 min terminal_indices in
           variable_candidates |> List.filter ~f:(fun (p,t,_,_) ->
               let okay = not (is_index p) ||
-                         not (t = []) ||
+                         not (List.is_empty t) ||
                          get_index_value p = smallest_terminal_index in
               (* if not okay then *)
               (*   Printf.eprintf "Pruning imperative index %s with request %s; environment=%s; smallest=%i\n" *)
@@ -308,9 +310,9 @@ let deserialize_grammar g =
 
 let serialize_grammar {logVariable; continuation_type; library} =
   let open Yojson.Basic in
-  let j : json =
+  let j : t =
   `Assoc(["logVariable",`Float(logVariable);
-          "productions",`List(library |> List.map ~f:(fun (e,t,l,_) ->
+          "productions",`List(library |> List.map ~f:(fun (e,x,l,_) ->
               `Assoc(["expression",`String(string_of_program e);
                       "logProbability",`Float(l)])))] @
          match continuation_type with
@@ -318,14 +320,41 @@ let serialize_grammar {logVariable; continuation_type; library} =
          | Some(it) -> ["continuationType", serialize_type it])
   in
   j
+
     
-let deserialize_contextual_grammar j =
+let is_null = function
+  | `Null -> true
+  | _ -> false
+
+
+(* (|?>) takes a pretty-printer for the result of f *)
+let ( |?> ) x (label, pp, f) =
+  let r = f x in
+  Printf.eprintf "%s: %s\n%!" label (pp r);
+  r
+
+
+(* wrappers so types are 'a -> string, not ?std:bool -> _ *)
+let pp_json (x : Yojson.Basic.t) : string = Yojson.Basic.pretty_to_string x
+(* alt: let pp_json (x:Yojson.Basic.t) = Yojson.Basic.pretty_to_string ~std:false x *)
+let pp_list_len (xs : _ list) : string = Printf.sprintf "<len=%d>" (List.length xs)
+let id x = x  (* OCaml < 4.08 without Fun.id *)
+
+
+let deserialize_contextual_grammar_ j =
+  if is_null j then Printf.eprintf "j is null inside deserialize_contextual_grammar_ \n%!" ;
+  if not (is_null j) then Printf.eprintf "j is NOT null inside deserialize_contextual_grammar_ \n%!" ;
+  (Printf.eprintf "top-level JSON: %s\n%!" (Yojson.Basic.pretty_to_string j));
+
   let open Yojson.Basic.Util in
 
   {no_context = j |> member "noParent" |> deserialize_grammar;
    variable_context = j |> member "variableParent" |> deserialize_grammar;
    contextual_library =
-     j |> member "productions" |> to_list |> List.map ~f:(fun production ->
+     j 
+     |> member "productions" 
+     |> to_list 
+     |> List.map ~f:(fun production ->
          let e = production |> member "program" |> to_string in
          let e = 
            try e |> parse_program |> get_some             
@@ -335,8 +364,11 @@ let deserialize_contextual_grammar j =
              assert (false)
          in
          let children = production |> member "arguments" |> to_list |> List.map ~f:deserialize_grammar in
-         (e, children));} |> prune_contextual_grammar
+         (e, children));
+         } 
+         |> prune_contextual_grammar
+
 
 let deserialize_contextual_grammar g = 
   try deserialize_grammar g |> make_dummy_contextual
-  with _ -> deserialize_contextual_grammar g
+  with _ -> deserialize_contextual_grammar_ g

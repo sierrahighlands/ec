@@ -19,6 +19,7 @@ open FastType
 let load_problems channel =
   let open Yojson.Basic.Util in
   let j = Yojson.Basic.from_channel channel in
+  (* (Printf.eprintf "top-level JSON: %s\n%!" (Yojson.Basic.pretty_to_string j)); *)
   let g = j |> member "DSL" in
   let g =
     try deserialize_grammar g |> make_dummy_contextual
@@ -125,7 +126,7 @@ let load_problems channel =
 let export_frontiers number_enumerated tf solutions : string =
   let open Yojson.Basic.Util in
   let open Yojson.Basic in
-  let serialization : Yojson.Basic.json =
+  let serialization : Yojson.Basic.t =
     `Assoc(("number_enumerated",`Int(number_enumerated)) ::
            List.map2_exn tf solutions ~f:(fun (t,_) ss ->
         (t.name, `List(ss |> List.map ~f:(fun s ->
@@ -149,7 +150,7 @@ let _ =
            log_likelihood= (fun _ -> log 0.)},k )) in
   let slow_tasks = tf |> List.map ~f:(fun (t, k) ->
       ({name= t.name; task_type= t.task_type;
-           log_likelihood= (fun p -> t.log_likelihood p; log 0.)} ), k) in
+           log_likelihood= (fun p -> t.log_likelihood p)} ), k) in
   flush_everything();
   let _T,_ub = 5.,30. in
 

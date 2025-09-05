@@ -385,6 +385,13 @@ def get_data_dir():
     return os.path.join(get_root_dir(), 'data')
 
 
+def get_ocamlbinary_dir():
+    """
+    Returns the absolute path to the ocaml binaries directory of the repository as a string.
+    """
+    return os.path.join(get_root_dir(), 'solvers', '_build', 'default')
+
+
 def callCompiled(f, *arguments, **keywordArguments):
     import dill
 

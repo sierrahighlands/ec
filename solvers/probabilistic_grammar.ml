@@ -46,33 +46,45 @@ let deserialize_PCFG j =
   number_of_arguments= j |> member "number_of_arguments" |> to_int;
 };;
 
-
-let rec likelihood_PCFG (g : probabilistic_grammar) ?nt:(nt=g.start_symbol) (p : program) : float
-  =
+(* rewritten likelihood_PCFG for 4.12 *)
+let rec likelihood_PCFG (g : probabilistic_grammar) ?nt:(nt=g.start_symbol) (p : program) : float =
   let f, arguments = application_parse p in
-  let arguments = arguments |> List.map ~f:recursively_get_abstraction_body in
-  
-  g.productions.(nt) |> Array.to_list |> List.filter_map
-    ~f:(fun {production_probability;production_constructor;production_arguments} ->
+  let arguments = List.map arguments ~f:recursively_get_abstraction_body in
+  (* build all candidate likelihoods *)
+  let scores : float list =
+    g.productions.(nt) |> Array.to_list
+    |> List.filter_map ~f:(fun { production_probability; production_constructor; production_arguments } ->
         if program_equal production_constructor f then
-          Some(List.fold2_exn production_arguments arguments ~init:production_probability
-                 ~f:(fun likelihood {nonterminal;} argument ->
-                     likelihood +. likelihood_PCFG g ~nt:nonterminal argument))
-        else None) |>
-  maximum_by ~cmp:(fun x y -> if x>y then 1 else -1)
+          let total =
+            List.fold2_exn production_arguments arguments
+              ~init:production_probability
+              ~f:(fun likelihood { nonterminal } argument ->
+                likelihood
+                +. likelihood_PCFG g ~nt:nonterminal argument)
+          in
+          Some total
+        else
+          None
+      )
+  in
+  (* pick the maximum, defaulting to minus infinity if no match *)
+  match List.max_elt ~compare:Float.compare scores with
+  | Some best -> best
+  | None -> Float.neg_infinity
+
 
 let rec bounded_recursive_enumeration ~lower_bound ~upper_bound (g : probabilistic_grammar) ~nt (callback : program -> float -> unit) : unit =
   (* Enumerates programs satisfying: lowerBound <= MDL < upperBound *)
-  if enumeration_timed_out() || upper_bound < 0.0 then () else
+  if enumeration_timed_out() || Float.(upper_bound < 0.0) then () else
     g.productions.(nt) |>
     Array.iter ~f:(fun {production_probability=lp;
                         production_constructor=k;
                         production_arguments=arguments} ->
-                    if (0.-.lp)>=upper_bound then () else
+                    if Float.( (0. -. lp) >= upper_bound ) then () else
                       bounded_recursive_enumeration_application
-                        ~lower_bound:(lower_bound+.lp) ~upper_bound:(upper_bound+.lp)
+                        ~lower_bound:(lower_bound +. lp) ~upper_bound:(upper_bound +. lp)
                         g k arguments
-                        (fun p argument_likelihood -> callback p (argument_likelihood+.lp)))
+                        (fun p argument_likelihood -> callback p (argument_likelihood +. lp)))
 and
   bounded_recursive_enumeration_application
     ~lower_bound ~upper_bound (g : probabilistic_grammar)
@@ -81,18 +93,18 @@ and
     (callback : program -> float -> unit)
   =
   match arguments with
-  | [] -> if lower_bound <= 0. && 0. < upper_bound then callback f 0. else ()
+  | [] -> if Float.(lower_bound <= 0. && 0. < upper_bound) then callback f 0. else ()
   | {number_of_lambdas;nonterminal}::later_arguments ->
     bounded_recursive_enumeration ~lower_bound:0. ~upper_bound:upper_bound g ~nt:nonterminal 
       (fun first_argument first_argument_likelihood ->
          let first_argument = wrap_with_abstractions number_of_lambdas first_argument in
          let f = Apply(f, first_argument) in
          bounded_recursive_enumeration_application
-           ~lower_bound:(lower_bound+.first_argument_likelihood)
-           ~upper_bound:(upper_bound+.first_argument_likelihood)
+           ~lower_bound:(lower_bound +. first_argument_likelihood)
+           ~upper_bound:(upper_bound +. first_argument_likelihood)
            g f later_arguments
            (fun finished_program further_application_likelihood ->
-           callback finished_program (further_application_likelihood+.first_argument_likelihood)))
+           callback finished_program (further_application_likelihood +. first_argument_likelihood)))
 ;;
 
 let bounded_recursive_enumeration ~lower_bound ~upper_bound (g : probabilistic_grammar) (callback : program -> float -> unit) : unit =

@@ -3,10 +3,17 @@
  (release 
   (flags (:standard -O3 -unboxed-types -w -a -warn-error -A))))
 
+(library
+ (name dreamcoder_client)
+ (modules client)
+ (wrapped false)
+ (libraries core core_unix yojson zmq))
+
 (executables
   (names solver compression helmholtz geomDrawLambdaString geomDrawFile 
-         geomTest logoTest logoDrawString logoSequenceString protonet_tester client versionDemo)
+         geomTest logoTest logoDrawString logoSequenceString protonet_tester versionDemo)
+  (modules (:standard \ client))
   (ocamlopt_flags (:standard -O3 -unboxed-types -nodynlink))
-  (libraries core core_unix re2 yojson geomLib logoLib ocaml-protoc zmq)
+  (libraries dreamcoder_client core core_unix async async_unix core_unix.command_unix re2 yojson geomLib logoLib ocaml-protoc zmq)
   (preprocess (pps ppx_jane ppx_js_style -allow-unannotated-ignores -allow-toplevel-expression))
 )

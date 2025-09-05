@@ -27,6 +27,12 @@ type vt = {universe : int;
 let index_table t index = get_resizable t.i2s index
 let version_table_size t = t.i2s.ra_occupancy
 
+(* helper for below *)
+let is_index_zero (tbl : vt) (b : int) : bool =
+  match index_table tbl b with
+  | IndexSpace(0) -> true
+  | _ -> false
+
 let clear_dynamic_programming_tables {n_step_table; substitution_table;} =
   Hashtbl.clear n_step_table;
   Hashtbl.clear substitution_table;;
@@ -174,7 +180,7 @@ let rec subtract t a b =
   | ApplySpace(_,_), _ -> a
   | IndexSpace(i1), IndexSpace(i2) when i1 = i2 -> t.void
   | IndexSpace(i1), _ -> a
-  | TerminalSpace(t1), TerminalSpace(t2) when t1 = t2 -> t.void
+  | TerminalSpace(t1), TerminalSpace(t2) when program_equal t1 t2 -> t.void
   | TerminalSpace(_), _ -> a
 
     
@@ -204,7 +210,7 @@ let rec intersection t a b =
   | ApplySpace(f1,x1), ApplySpace(f2,x2) ->
     version_apply t (intersection t f1 f2) (intersection t x1 x2)
   | IndexSpace(i1), IndexSpace(i2) when i1 = i2 -> a
-  | TerminalSpace(t1), TerminalSpace(t2) when t1 = t2 -> a
+  | TerminalSpace(t1), TerminalSpace(t2) when program_equal t1 t2 -> a
   | _ -> t.void
 
 let inline t j =
@@ -283,7 +289,7 @@ let rec have_intersection ?table:(table=None) t a b =
       | ApplySpace(f1,x1), ApplySpace(f2,x2) ->
         have_intersection ~table t f1 f2 && have_intersection ~table t x1 x2
       | IndexSpace(i1), IndexSpace(i2) when i1 = i2 -> true
-      | TerminalSpace(t1), TerminalSpace(t2) when t1 = t2 -> true
+      | TerminalSpace(t1), TerminalSpace(t2) when program_equal t1 t2 -> true
       | _ -> false
     in
     
@@ -368,7 +374,7 @@ let rec substitutions t ?n:(n=0) index =
 let inversion t j =
   substitutions t j |> Hashtbl.to_alist |>
   List.filter_map ~f:(fun (v,b) ->
-      if v = t.universe || index_table t b = IndexSpace(0) then None else 
+      if (v = t.universe) || (is_index_zero t b) then None else 
       Some(version_apply t (version_abstract t b) v)) |>
   union t
 
@@ -382,7 +388,7 @@ let rec recursive_inversion t j =
       | _ ->
         let top_inversions = substitutions t j |> Hashtbl.to_alist |>
                              List.filter_map ~f:(fun (v,b) ->
-                                 if v = t.universe || index_table t b = IndexSpace(0) then None else 
+                                 if (v = t.universe) || (is_index_zero t b) then None else 
                                    Some(version_apply t (version_abstract t b) v))
         in
         let child_inversions = match index_table t j with
@@ -554,6 +560,7 @@ type cost_table = {function_cost : ((float*(int list)) option) ra;
 let empty_cost_table t = {function_cost = empty_resizable();
                           argument_cost = empty_resizable();
                           cost_table_parent = t;}
+
 let rec minimum_cost_inhabitants ?given:(given=None) ?canBeLambda:(canBeLambda=true) t j : float*(int list) =
   let caching_table = if canBeLambda then t.argument_cost else t.function_cost in
   ensure_resizable_length caching_table (j + 1) None;
@@ -570,9 +577,9 @@ let rec minimum_cost_inhabitants ?given:(given=None) ?canBeLambda:(canBeLambda=t
       | IndexSpace(_) | TerminalSpace(_) -> (1., [j])
       | Union(u) ->
         let children = u |> List.map ~f:(minimum_cost_inhabitants ~given ~canBeLambda t) in
-        let c = children |> List.map ~f:(fun (cost,_) -> cost) |> fold1 min in
+        let c = children |> List.map ~f:(fun (cost,_) -> cost) |> fold1 Float.min in
         if is_invalid c then (c,[]) else
-          let children = children |> List.filter ~f:(fun (cost,_) -> cost = c) in
+          let children = children |> List.filter ~f:(fun (cost,_) -> Float.(cost = c) ) in
           (c, children |> List.concat_map ~f:(fun (_,p) -> p))
       | AbstractSpace(b) when canBeLambda ->
         let cost, children = minimum_cost_inhabitants ~given ~canBeLambda:true t b in
@@ -615,7 +622,7 @@ let rec minimal_inhabitant_cost
       | Universe | Void -> assert false
       | IndexSpace(_) | TerminalSpace(_) -> 1.
       | Union(u) ->
-         u |> List.map ~f:(minimal_inhabitant_cost ~intersectionTable ~given ~canBeLambda t) |> fold1 min
+         u |> List.map ~f:(minimal_inhabitant_cost ~intersectionTable ~given ~canBeLambda t) |> fold1 Float.min
       | AbstractSpace(b) when canBeLambda ->
         epsilon_cost +. minimal_inhabitant_cost ~intersectionTable ~given ~canBeLambda:true t b
       | AbstractSpace(b) -> Float.infinity
@@ -642,7 +649,7 @@ let rec minimal_inhabitant
       | IndexSpace(_) | TerminalSpace(_) ->
         extract t.cost_table_parent j |> singleton_head
       | Union(u) ->
-        u |> minimum_by (minimal_inhabitant_cost ~intersectionTable ~given ~canBeLambda t) |>
+        u |> min_by_float (minimal_inhabitant_cost ~intersectionTable ~given ~canBeLambda t) |>
         minimal_inhabitant ~intersectionTable ~given ~canBeLambda t |>
         get_some
       | AbstractSpace(b) ->
@@ -671,7 +678,7 @@ let narrow ~bs b =
 let relax table key data =
   match Hashtbl.find table key with
   | None -> Hashtbl.set table ~key ~data
-  | Some(old) when old > data -> Hashtbl.set table ~key ~data
+  | Some(old) when Float.(old > data) -> Hashtbl.set table ~key ~data
   | Some(_) -> ()
 ;;
 let relative_function b i = match Hashtbl.find b.relative_function i with
@@ -759,8 +766,8 @@ let beam_costs' ~ct ~bs (candidates : int list) (frontier_indices : (int list) l
 
   let score i =
     let corpus_size = frontier_beams |> List.map ~f:(fun bs ->
-        bs |> List.map ~f:(fun b -> min (relative_argument b i) (relative_function b i)) |>
-        fold1 min) |> fold1 (+.)
+        bs |> List.map ~f:(fun b -> Float.min (relative_argument b i) (relative_function b i)) |>
+        fold1 Float.min) |> fold1 (+.)
     in
     corpus_size
   in
@@ -791,7 +798,7 @@ let batched_refactor ~ct (candidates : int list) (frontier_indices : (int list) 
         Apply(refactor ~canBeLambda:false i f,
               refactor ~canBeLambda:true i x)
       | Union(u) ->
-        u |> minimum_by (fun u' ->
+        u |> min_by_float (fun u' ->
             let bm' = get_resizable caching_table u' |> get_some in
             (if canBeLambda then relative_argument else relative_function) bm' i) |>
         refactor ~canBeLambda i

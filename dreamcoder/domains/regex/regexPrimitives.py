@@ -4,10 +4,32 @@ from dreamcoder.grammar import Grammar
 from dreamcoder.type import arrow, tpregex
 from string import printable
 
+import sys
+from importlib.util import find_spec
+
+from pathlib import Path
+here = Path(__file__).resolve()
+
+ec_root = here.parents[3]   # /.../ec/dreamcoder/domains/regex/__init__.py -> parents[3] == /.../ec
+candidates = [ec_root / "pregex", ec_root]
+
+for p in candidates:
+    if p.exists():
+        s = str(p)
+        if s not in sys.path:
+            sys.path.insert(0, s)
+
+# Try again, with a clear error if still missing
+if find_spec("pregex") is None:
+    raise ImportError(
+        f"Could not import 'pregex'. Tried {candidates}. "
+        f"sys.path starts: {sys.path[:5]}"
+    )
+
 try:
     from pregex import pregex
 except:
-    print("Failure to load pregex. This is only acceptable if using pypy",file=sys.stderr)
+    print("Failure to load pregex in regexPrimitives.py. This is only acceptable if using pypy",file=sys.stderr)
 
 
 # evaluation to regular regex form. then I can unflatten using Luke's stuff.

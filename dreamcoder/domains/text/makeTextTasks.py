@@ -121,76 +121,76 @@ def makeTasks():
         task.mustTrain = True
         problems.append(task)
 
-    for d1, d2 in randomPermutation(crossProduct(delimiters, delimiters))[
-            :len(delimiters) * 2]:
-        if d1 != d2:
-            problem("Replace '{}' w/ '{}'".format(d1, d2),
-                    [((x,), x.replace(d1, d2))
-                     for _ in range(NUMBEROFEXAMPLES)
-                     for x in [randomWords(d1)]],
-                    needToTrain=False)
-    for d in delimiters:
-        problem("drop first word delimited by '%s'" % d,
-                [((x,), d.join(x.split(d)[1:]))
-                 for _ in range(NUMBEROFEXAMPLES)
-                 for x in [randomWords(d)]],
-                needToTrain=True)
-        for n in [0, 1, -1]:
-            problem("nth (n=%d) word delimited by '%s'" % (n, d),
-                    [((x,), x.split(d)[n])
-                     for _ in range(NUMBEROFEXAMPLES)
-                     for x in [randomWords(d)]],
-                    needToTrain=True)
-    for d1 in delimiters:
-        problem("Append two words delimited by '%s'" % (d1),
-                [((x, y), x + d1 + y)
-                 for _ in range(NUMBEROFEXAMPLES)
-                 for x in [randomWord()]
-                 for y in [randomWord()]],
-                needToTrain=True)
-    for d1, d2 in randomPermutation(
-        crossProduct(
-            delimiters, delimiters))[
-            :len(delimiters)]:
-        problem("Append two words delimited by '{}{}'".format(d1, d2),
-                [((x, y), x + d1 + d2 + y)
-                 for _ in range(NUMBEROFEXAMPLES)
-                 for x in [randomWord()]
-                 for y in [randomWord()]],
-                needToTrain=True)
-    for n in range(1, 6):
-        problem("Drop last %d characters" % n,
-                [((x,), x[:-n])
-                 for _ in range(NUMBEROFEXAMPLES)
-                 for x in [randomWord(minimum=n)]],
-                needToTrain=True)
-        if n > 1:
-            problem("Take first %d characters" % n,
-                    [((x,), x[:n])
-                     for _ in range(NUMBEROFEXAMPLES)
-                     for x in [randomWord(minimum=n)]],
-                    needToTrain=True)
-    for d1, d2 in randomPermutation(
-        crossProduct(
-            delimiters, delimiters))[
-            :len(delimiters)]:
-        problem("Extract word delimited by '{}' - '{}'".format(d1, d2),
-                [((a + d1 + b + d2 + c + d + e,), b)
-                 for _ in range(int(NUMBEROFEXAMPLES / 2))
-                 for d in [d1, d2]
-                 for a in [randomWord()]
-                 for b in [randomWord()]
-                 for c in [randomWord()]
-                 for e in [randomWord()]],
-                needToTrain=True)
+    # for d1, d2 in randomPermutation(crossProduct(delimiters, delimiters))[
+    #         :len(delimiters) * 2]:
+    #     if d1 != d2:
+    #         problem("Replace '{}' w/ '{}'".format(d1, d2),
+    #                 [((x,), x.replace(d1, d2))
+    #                  for _ in range(NUMBEROFEXAMPLES)
+    #                  for x in [randomWords(d1)]],
+    #                 needToTrain=False)
+    # for d in delimiters:
+    #     problem("drop first word delimited by '%s'" % d,
+    #             [((x,), d.join(x.split(d)[1:]))
+    #              for _ in range(NUMBEROFEXAMPLES)
+    #              for x in [randomWords(d)]],
+    #             needToTrain=True)
+    #     for n in [0, 1, -1]:
+    #         problem("nth (n=%d) word delimited by '%s'" % (n, d),
+    #                 [((x,), x.split(d)[n])
+    #                  for _ in range(NUMBEROFEXAMPLES)
+    #                  for x in [randomWords(d)]],
+    #                 needToTrain=True)
+    # for d1 in delimiters:
+    #     problem("Append two words delimited by '%s'" % (d1),
+    #             [((x, y), x + d1 + y)
+    #              for _ in range(NUMBEROFEXAMPLES)
+    #              for x in [randomWord()]
+    #              for y in [randomWord()]],
+    #             needToTrain=True)
+    # for d1, d2 in randomPermutation(
+    #     crossProduct(
+    #         delimiters, delimiters))[
+    #         :len(delimiters)]:
+    #     problem("Append two words delimited by '{}{}'".format(d1, d2),
+    #             [((x, y), x + d1 + d2 + y)
+    #              for _ in range(NUMBEROFEXAMPLES)
+    #              for x in [randomWord()]
+    #              for y in [randomWord()]],
+    #             needToTrain=True)
+    # for n in range(1, 6):
+    #     problem("Drop last %d characters" % n,
+    #             [((x,), x[:-n])
+    #              for _ in range(NUMBEROFEXAMPLES)
+    #              for x in [randomWord(minimum=n)]],
+    #             needToTrain=True)
+    #     if n > 1:
+    #         problem("Take first %d characters" % n,
+    #                 [((x,), x[:n])
+    #                  for _ in range(NUMBEROFEXAMPLES)
+    #                  for x in [randomWord(minimum=n)]],
+    #                 needToTrain=True)
+    # for d1, d2 in randomPermutation(
+    #     crossProduct(
+    #         delimiters, delimiters))[
+    #         :len(delimiters)]:
+    #     problem("Extract word delimited by '{}' - '{}'".format(d1, d2),
+    #             [((a + d1 + b + d2 + c + d + e,), b)
+    #              for _ in range(int(NUMBEROFEXAMPLES / 2))
+    #              for d in [d1, d2]
+    #              for a in [randomWord()]
+    #              for b in [randomWord()]
+    #              for c in [randomWord()]
+    #              for e in [randomWord()]],
+    #             needToTrain=True)
 
-    for n in range(len(delimiters)):
-        problem("First letters of words (%s)" % ("I" * (1 + n)),
-                [((x,), "".join(map(lambda z: z[0], x.split(' '))))
-                 for _ in range(NUMBEROFEXAMPLES)
-                 for x in [randomWords(' ')]
-                 ],
-                needToTrain=True)
+    # for n in range(len(delimiters)):
+    #     problem("First letters of words (%s)" % ("I" * (1 + n)),
+    #             [((x,), "".join(map(lambda z: z[0], x.split(' '))))
+    #              for _ in range(NUMBEROFEXAMPLES)
+    #              for x in [randomWords(' ')]
+    #              ],
+    #             needToTrain=True)
         
     for d in delimiters:
         problem("Take first character and append '%s'" % d,

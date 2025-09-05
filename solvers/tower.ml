@@ -127,21 +127,20 @@ let simulate_without_physics plan =
     | [] -> world
     | b :: bs -> run bs (place_block world b)
   in
-  let simulated = run plan [] |> List.sort ~compare:(fun x y ->
-      if x > y then 1 else if x < y then -1 else 0
-    ) in
+  let simulated = run plan [] |> List.sort ~compare:[%compare: int * int * int * int] 
+in
   simulated
 ;;
 
 let blocks_extent blocks =
-  if blocks = [] then 0 else
+  if List.is_empty blocks then 0 else
   let xs = blocks |> List.map ~f:(fun (x,_,_,_) -> x) in
   let x1 = List.fold_left ~init:(List.hd_exn xs) ~f:max xs in
   let x0 = List.fold_left ~init:(List.hd_exn xs) ~f:min xs in
   x1 - x0
 
 let tower_height blocks =
-  if blocks = [] then 0 else
+  if List.is_empty blocks then 0 else
     let ys = blocks |> List.map ~f:(fun (_,y,_,h) -> y + h/2) in
     let y1 = List.fold_left ~init:(List.hd_exn ys) ~f:max ys in    
     let ys = blocks |> List.map ~f:(fun (_,y,_,h) -> y - h/2) in
@@ -181,7 +180,9 @@ let evaluate_discrete_tower_program timeout p =
              (* if the synthesized program generated an exception, then we just terminate w/ false *)
              (* but if the enumeration timeout was triggered during program evaluation, we need to pass the exception on *)
              | otherException -> begin
-                 if otherException = EnumerationTimeout then raise EnumerationTimeout else []
+                match otherException with
+                | EnumerationTimeout -> raise EnumerationTimeout
+                | _ -> []
                end
       in
       recent_discrete := new_discrete;
@@ -189,10 +190,14 @@ let evaluate_discrete_tower_program timeout p =
     end
 ;;
 
+let eq_qtup (x1,y1,w1,h1) (x2,y2,w2,h2) =
+  x1 = x2 && y1 = y2 && w1 = w2 && h1 = h2
+;;
+
 register_special_task "supervisedTower" (fun extra ?timeout:(timeout = 0.001)
     name task_type examples -> 
-  assert (task_type = ttower @> ttower);
-  assert (examples = []);
+  assert (tp_eq task_type (ttower @> ttower));
+  assert (List.is_empty examples);
 
   let open Yojson.Basic.Util in
   
@@ -208,7 +213,7 @@ register_special_task "supervisedTower" (fun extra ?timeout:(timeout = 0.001)
     task_type = task_type ;
     log_likelihood =
       (fun p ->
-         let hit = evaluate_discrete_tower_program timeout p = plan in
+         let hit = List.equal eq_qtup (evaluate_discrete_tower_program timeout p) plan in
          (* Printf.eprintf "\t%b\n\n" hit; *)
          if hit then 0. else log 0.)
   })

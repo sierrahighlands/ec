@@ -10,6 +10,8 @@ open Task
 
 type vector = Vector of int*int
 
+let vector_eq (Vector(x1,y1)) (Vector(x2,y2)) = x1 = x2 && y1 = y2
+
 let string_of_vector = function | Vector(x,y) -> "(" ^ string_of_int x ^ "," ^ string_of_int y ^ ")"
 
 type command =
@@ -17,14 +19,21 @@ type command =
   | Rectangle of vector*vector
   | Line of vector*vector
 
+let command_eq (c1 : command) (c2 : command) =
+  match (c1,c2) with
+  | Circle(v1), Circle(v2) -> vector_eq v1 v2
+  | Rectangle(a1,b1), Rectangle(a2,b2) -> vector_eq a1 a2 && vector_eq b1 b2
+  | Line(a1,b1), Line(a2,b2) -> vector_eq a1 a2 && vector_eq b1 b2
+  | _ -> false
+
 let canonical_command_list : 'a Core.List.t -> 'a Core.List.t =
   fun l ->
     let l2 =
       List.dedup_and_sort
-      ~compare:(fun c1 c2 -> if c1 > c2 then 1 else if c1 = c2 then 0 else -1)
+      ~compare:(fun c1 c2 -> if Poly.(c1 > c2) then 1 else if Poly.(c1 = c2) then 0 else -1)
       l in
     List.sort
-      ~compare:(fun c1 c2 -> if c1 > c2 then 1 else if c1 = c2 then 0 else -1)
+      ~compare:(fun c1 c2 -> if Poly.(c1 > c2) then 1 else if Poly.(c1 = c2) then 0 else -1)
       l2
 
 type cid = C|R|L
@@ -203,7 +212,7 @@ let score_latex output =
       if List.exists (0--100) ~f:(fun _ ->
           let p = random_instantiation ~x:false ~i:C program in
           let v : command list = evaluate [] p |> magical |> canonical_command_list in
-          v = output)
+          List.equal command_eq v output)
       then begin Printf.eprintf "PROGRAM: %s\n" (string_of_program program);
         10.*. likelihood_penalty program
       end else log 0.

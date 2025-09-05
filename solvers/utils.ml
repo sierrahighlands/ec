@@ -69,17 +69,25 @@ let safe_get_some message = function
 
 let sum = List.fold_left ~f:(+) ~init:0
 
-let minimum l = List.reduce_exn l ~f:min
-;;
-let minimum_by f l = List.reduce_exn l ~f:(fun x y -> if f x < f y then x else y)
-;;
-let maximum_by f l = List.reduce_exn l ~f:(fun x y -> if f x > f y then x else y)
-;;
+let minimum l = List.reduce_exn l ~f:min;;
+
+let minimum_by f l = List.reduce_exn l ~f:(fun x y -> if f x < f y then x else y);;
+let min_by_float f l = List.reduce_exn l ~f:(fun x y -> if Float.(f x < f y) then x else y);;
+
+let maximum_by f l = List.reduce_exn l ~f:(fun x y -> if f x > f y then x else y);;
+let max_by_float f l = List.reduce_exn l ~f:(fun x y -> if Float.(f x > f y) then x else y);;
+
 let sort_by f l = List.sort ~compare:(fun x y ->
     let x = f x in
     let y = f y in
     if x = y then 0 else
       if x > y then 1 else -1) l
+
+let sort_by_float f l = List.sort ~compare:(fun x y ->
+    let x = f x in
+    let y = f y in
+    if Float.(x = y) then 0 else
+      if Float.(x > y) then 1 else -1) l
 
 let rec cartesian_multi_product (xss : 'a list list) : 'a list list =
   match xss with

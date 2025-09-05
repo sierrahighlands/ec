@@ -90,9 +90,9 @@ register_special_task "physics"
      in
 
      let unpack t =
-       if t = tvector then unpack_vector else
-       if t = tobject then unpack_object else
-       if t = treal then unpack_real else assert (false)
+       if tp_eq t tvector then unpack_vector else
+       if tp_eq t tobject then unpack_object else
+       if tp_eq t treal then unpack_real else assert (false)
      in
 
      let arguments, return = arguments_and_return_of_type request in
@@ -143,7 +143,7 @@ register_special_task "physics"
           match lossThreshold with
           | None -> 0. -. d*.parameterPenalty -. n *. average_loss /. temperature
           | Some(t) ->
-            if List.for_all l ~f:(fun {data=Some(this_loss)} -> this_loss < t)
+            if List.for_all l ~f:(fun {data=Some(this_loss)} -> Float.(this_loss < t))
             then 0. -. d*.parameterPenalty
             else log 0.)})
           

@@ -32,6 +32,8 @@ type pregex =
 	| Concat of pregex * pregex
 [@@deriving compare]
 
+let equal_pregex a b = compare_pregex a b = 0
+
 let rec string_of_str = function
   | String(c) -> String.of_char_list c
   | Dot -> "."
@@ -69,7 +71,7 @@ let rec canonical_regex r =
     canonical_regex (Concat(b,Kleene(b)))
   | Kleene(b) ->
     let b = canonical_regex b in
-    if b = empty_regex then empty_regex else Kleene(b)    
+    if equal_pregex b empty_regex then empty_regex else Kleene(b)    
   | Maybe(b) -> Alt(empty_regex,b) |> canonical_regex
   (* associative rules *)
   | Concat(Concat(a,b),c) -> canonical_regex (Concat(a,Concat(b,c)))
@@ -77,8 +79,8 @@ let rec canonical_regex r =
   | Concat(a,b) ->
     let a = canonical_regex a in
     let b = canonical_regex b in
-    if a = empty_regex then b else
-    if b = empty_regex then a else
+    if equal_pregex a empty_regex then b else
+    if equal_pregex b empty_regex then a else
       Concat(a, b)
   | Alt(a,b) ->
     let a = canonical_regex a in
@@ -97,11 +99,11 @@ type match_state = {
 
 let rec match_regex random (state : match_state) r return = match r with
   | Constant(String(s)) ->
-    if List.take state.match_target (List.length s) = s then
+    if List.equal Char.equal (List.take state.match_target (List.length s)) s then
       return {state with match_target=List.drop state.match_target (List.length s)}
   | Constant(k) ->
     (match state.match_target with
-     | hd :: tl when List.mem ~equal:(=) (get_character_class k) hd ->
+     | hd :: tl when List.mem ~equal:(Char.equal) (get_character_class k) hd ->
        return {match_likelihood=state.match_likelihood-.(get_character_class k |> List.length
                                                         |> Float.of_int |> log);
                match_target=tl}
@@ -135,19 +137,19 @@ let rec match_regex random (state : match_state) r return = match r with
 
 
 let match_regex regex s =
-  let h = Heap.create ~cmp:(fun (s1,_) (s2,_) -> Float.compare s2 s1) () in
+  let h = Pairing_heap.create ~cmp:(fun (s1,_) (s2,_) -> Float.compare s2 s1) () in
 
   let final_state = ref None in
 
   match_regex (fun state k ->
-      Heap.add h (state.match_likelihood, k))
+      Pairing_heap.add h (state.match_likelihood, k))
     {match_target=s; match_likelihood=0.;}
     regex
     (fun final ->
-       if final.match_target = [] then  
+       if List.is_empty final.match_target then  
          final_state := Some(final));
-  while !final_state = None && not (Heap.is_empty h) do
-    let _,k = Heap.pop_exn h in
+  while Option.is_none !final_state && not (Pairing_heap.is_empty h) do
+    let _,k = Pairing_heap.pop_exn h in
     k()
   done;
   match !final_state with
@@ -162,20 +164,14 @@ if false then begin
   assert (false)
 end;;
 
-           
-  
-
-
 type continuation = pregex option * string
-
-
 
 let rec try_remove_prefix prefix str = 
 	(* returns a none if can't remove, else the removed list *)
 	match (prefix, str) with
 	| ([], l) -> Some(l)
 	| (_, []) ->  None
-	| (ph::pt, sh::st) -> if ph = sh then try_remove_prefix pt st else None;;
+	| (ph::pt, sh::st) -> if Char.equal ph sh then try_remove_prefix pt st else None;;
 
 let consumeConst c char_list =
   match char_list with 
@@ -192,7 +188,7 @@ let consumeConst c char_list =
        | Some(remainder) -> [ (None, remainder), 0. ])
     | _ ->
       let character_class = get_character_class c in 
-      if List.mem ~equal:(=) character_class hd
+      if List.mem ~equal:(Char.equal) character_class hd
       then [(None, tl), -. log (List.length character_class |> Float.of_int)]
       else []
         
@@ -242,8 +238,8 @@ and consume cont = (* return a list of continuation, score tuples? *)
 let preg_match preg str = (* dikjstras *)
 
   let cmp = fun (_, score1) (_, score2) -> Float.compare score2 score1 in 
-  let heap = Heap.create ~cmp:cmp () in
-  Heap.add heap ((Some(preg), str), 0.);
+  let heap = Pairing_heap.create ~cmp:cmp () in
+  Pairing_heap.add heap ((Some(preg), str), 0.);
   let visited = Hash_set.Poly.create() in
   let solution = ref None in
 
@@ -256,12 +252,12 @@ let preg_match preg str = (* dikjstras *)
 	  | (None, []) -> 
 	    solution := Some(newscore) (* TODO output *)
           | _ ->
-            Heap.add heap (cont, newscore)
+            Pairing_heap.add heap (cont, newscore)
         end)
   in 
 
-  while !solution = None && not (Heap.top heap = None) do
-    match Heap.pop heap with
+  while (Option.is_none !solution) && not (Option.is_none (Pairing_heap.top heap)) do
+    match Pairing_heap.pop heap with
     | Some(partial) -> consume_loop partial
     | None -> assert false		
   done;
@@ -377,7 +373,7 @@ let regex_of_program expression : pregex =
 register_special_task "regex"
   (fun extra ?timeout:(timeout=0.001)
     name task_type examples ->
-    assert (task_type = tregex @> tregex);
+    assert (tp_eq task_type (tregex @> tregex));
     examples |> List.iter ~f:(fun (xs,_) -> assert (List.length xs = 0));
 
     let observations : char list list = examples |> List.map ~f:(fun (_,y) -> y |> magical) in
@@ -421,7 +417,7 @@ register_special_task "regex"
       	   match cutoff_option with
            | None -> l        
       	   | Some(cutoff) -> 
-      	     if l >= cutoff then l -. (Float.of_int number_of_constants) *. const_cost
+      	     if Float.(l >= cutoff) then l -. (Float.of_int number_of_constants) *. const_cost
              else log 0.)
     in 
 

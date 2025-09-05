@@ -13,6 +13,7 @@ open PolyValue
 open Yojson.Basic
 
 
+let (==?) = PolyValue.equal
 
 let remove_bad_dreams behavior_to_programs : (PolyList.t * (float * program list)) list =
   let start_time = Time.now () in
@@ -44,7 +45,7 @@ let remove_bad_dreams behavior_to_programs : (PolyList.t * (float * program list
       let outputs = key in
       outputs |> List.iteri ~f:(fun output_index this_output ->
           (* Record that we are one of the behaviors that produces this output *)
-          if this_output = PolyValue.None then () else
+          if this_output ==? PolyValue.None then () else
             match Hashtbl.find containers.(output_index) this_output with
             | None -> Hashtbl.set containers.(output_index) ~key:this_output
                         ~data:(Int.Set.singleton this_index)
@@ -58,7 +59,7 @@ let remove_bad_dreams behavior_to_programs : (PolyList.t * (float * program list
     let outputs, _ = get_resizable output_vectors i in
     (* Initialize dominating to be the smallest set *)
     outputs |> List.iteri ~f:(fun output_index this_output ->
-        if this_output = PolyValue.None then () else
+        if this_output ==? PolyValue.None then () else
           match Hashtbl.find containers.(output_index) this_output with
           | None -> assert (false)
           | Some(others) ->
@@ -67,7 +68,7 @@ let remove_bad_dreams behavior_to_programs : (PolyList.t * (float * program list
             | _ -> ());
 
     outputs |> List.iteri ~f:(fun output_index this_output ->
-        if this_output = PolyValue.None then () else
+        if this_output ==? PolyValue.None then () else
           match Hashtbl.find containers.(output_index) this_output with
           | None -> assert (false)
           | Some(others) ->
@@ -109,15 +110,15 @@ let helmholtz_enumeration (behavior_hash : program -> (PolyList.t*float) option)
     | None -> Hashtbl.set behavior_to_programs ~key ~data:data
     (* have seen this behavior before and our cost is strictly better, OR our cost is the same but we are more likely *)
     | Some((l',extra_cost',_))
-      when extra_cost < extra_cost' || (extra_cost = extra_cost' && l > l')
+      when Float.(extra_cost < extra_cost') || Float.(extra_cost = extra_cost' && l > l')
       -> Hashtbl.set behavior_to_programs ~key ~data
     (* have seen this behavior before and our cost is strictly worst, OR our cost is the same but we are less likely *)
     | Some((l',extra_cost',_))
-      when extra_cost > extra_cost' || (extra_cost = extra_cost' && l' < l)
+      when Float.(extra_cost > extra_cost') || Float.(extra_cost = extra_cost' && l' < l)
       -> ()
     (* we are the same cost but less likely *)
     | Some((l',extra_cost',ps'))
-      when extra_cost = extra_cost' && l < l'
+      when Float.(extra_cost = extra_cost' && l < l')
       -> ()
     (* we cannot be a different cost or of the other conditions would've fired *)
     (* so we're the same cost, but also we know that we are not less likely *)
@@ -125,11 +126,11 @@ let helmholtz_enumeration (behavior_hash : program -> (PolyList.t*float) option)
     | Some((l',extra_cost',ps')) ->
       (* If our extra costs were different, than either of the above conditions would have triggered *)
       (* therefore we have the same extra cost *)
-      assert (extra_cost = extra_cost');
+      assert Float.(extra_cost = extra_cost');
       (* Given that the above holds, we also know that l' = l *)
-      if not (l = l') then Printf.eprintf "costs:\t%f\t%flikelihood:\t%f\t%f\n"
+      if not Float.(l = l') then Printf.eprintf "costs:\t%f\t%flikelihood:\t%f\t%f\n"
           extra_cost extra_cost' l l';
-      assert (l = l');
+      assert Float.(l = l');
       Hashtbl.set behavior_to_programs ~key ~data:(l, extra_cost, ps @ ps' |> List.dedup_and_sort ~compare:compare_program)
   in
 
@@ -174,10 +175,11 @@ let rec unpack x =
     x |> to_list |> List.map ~f:unpack |> magical
   with _ -> raise (Failure "could not unpack")
 
-let rec pack t v : json =
+
+let rec pack x v : Yojson.Basic.t =
   let open Yojson.Basic.Util in
-  match t with
-  | TCon("list",[t'],_) -> `List(magical v |> List.map ~f:(pack t'))
+  match x with
+  | TCon("list",[x'],_) -> `List(magical v |> List.map ~f:(pack x'))
   | TCon("int",[],_) -> `Int(magical v)
   | TCon("bool",[],_) -> `Bool(magical v)
   | TCon("char",[],_) -> `String(magical v |> String.of_char)
@@ -297,13 +299,11 @@ register_special_helmholtz "string" string_hash;;
 (*             with *)
 (*             | None -> None *)
 (*             |  *)
-  
-  
 
 let tower_hash ?timeout:(timeout=0.001) request inputs : program -> (PolyList.t*float) option =
   let open Yojson.Basic.Util in
 
-  assert (request = (ttower @> ttower));
+  assert (tp_eq request (ttower @> ttower));
   
   fun program ->
     let arrangement = evaluate_discrete_tower_program timeout program in
@@ -323,7 +323,7 @@ register_special_helmholtz "tower" tower_hash;;
 let logo_hash ?timeout:(timeout=0.001) request inputs : program -> (PolyList.t*float) option =
   let open Yojson.Basic.Util in
 
-  assert (request = (turtle @> turtle));
+  assert (tp_eq request (turtle @> turtle));
   (* disgusting hack *)
   let costMatters = 1 = (inputs |> to_list |> List.hd_exn |> to_list |> List.hd_exn |> to_int) in
   
@@ -354,7 +354,7 @@ register_special_helmholtz "LOGO" logo_hash;;
 
 let regex_hash  ?timeout:(timeout=0.001) request inputs : program -> (PolyList.t*float) option =
   let open Yojson.Basic.Util in
-  assert (request = (tregex @> tregex));
+  assert (tp_eq request (tregex @> tregex));
 
   let rec poly_of_regex = function
     | Constant(s) -> PolyValue.List ([PolyValue.Integer(0);

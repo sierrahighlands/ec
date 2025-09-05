@@ -20,14 +20,14 @@ let parallel_do nc actions =
       flush_everything ();
       let next_action = List.hd_exn !actions in
       actions := List.tl_exn !actions;
-      match Unix.fork() with
+      match Core_unix.fork() with
       | `In_the_child -> (next_action(); exit 0)
       | `In_the_parent(c) -> children := c :: !children
     done;
 
     (* wait for something to die *)
-    let (p,_) = Unix.wait `My_group in
-    children := List.filter !children ~f:(fun p' -> not (p = p'));
+    let (p,_) = Core_unix.wait `My_group in
+    children := List.filter !children ~f:(fun p' -> not (Core.Pid.equal p p'));
     (* Printf.printf "DEATH\n";
      *   flush_everything(); *)
     incr finished_actions
@@ -35,61 +35,81 @@ let parallel_do nc actions =
 ;;
 
 
+(* helper redefining equality on raw file-descriptors *)
+let fd_equal = Core_unix.File_descr.equal;;
+
 
 (* paralleled map *)
-let pmap ?processes:(processes=4) ?bsize:(bsize=0) f input output =
-  if processes = 0 then begin
-        Printf.printf "WARNING: processes = 0\n"; Out_channel.flush stdout
-  end ;
-  let bsize = match bsize with
-    | 0 -> Array.length output / processes
-    | x -> x
+let pmap ?(processes = 4) ?(bsize = 0) f input output =
+  if processes = 0 then
+    Stdlib.Printf.printf "WARNING: processes = 0\n%!";
+
+  let bsize =
+    if bsize = 0 then Array.length output / processes else bsize
   in
-  (* Given the starting index of a block, computes ending index *)
-  let end_idx start_idx = min ((Array.length output) - 1) (start_idx+bsize-1) in
-  let next_idx, total_computed = ref 0, ref 0
-  and in_streams = ref []
+  let end_idx start =
+    Int.min ((Array.length output) - 1) (start + bsize - 1)
   in
-  Gc.compact();
+
+  let next_idx       = ref 0
+  and total_computed = ref 0
+  and in_streams     = ref []        (* (fd, Core.Pid.t) list *)
+  in
+  Gc.compact ();
+
   while !total_computed < Array.length output do
-    (* Spawn processes *)
-    while !next_idx < Array.length output && List.length !in_streams < processes do
-      let rd, wt = Unix.pipe () in
-      match Unix.fork () with
-      | `In_the_child -> begin
-          (* Child *)
-          Unix.close rd;
-          let start_idx = !next_idx in
-          let answer    = Array.init (end_idx start_idx - start_idx + 1)
-              (fun i -> f (input (i+start_idx))) in
-          let chan = Unix.out_channel_of_descr wt in
-          Marshal.to_channel chan (start_idx, answer) [Marshal.Closures];
-          Out_channel.close chan;
-          Out_channel.flush stdout;
-          exit 0
-        end
-      | `In_the_parent(pid) -> begin
-          (* Parent *)
-          Unix.close wt;
-          in_streams := (rd,pid)::!in_streams;
-          next_idx   := !next_idx + bsize;
-        end
+    (* ---------------------------------------------------------------- *)
+    (* spawn children until we hit the concurrency cap                  *)
+    while
+      !next_idx < Array.length output
+      && List.length !in_streams < processes
+    do
+      let rd, wt = Core_unix.pipe () in
+      match Core_unix.fork () with
+      | `In_the_child ->
+          Core_unix.close rd;
+          let start = !next_idx in
+          let answer =
+            Array.init (end_idx start - start + 1) (fun i ->
+                f (input (i + start)))
+          in
+          let oc = Core_unix.out_channel_of_descr wt in
+          Marshal.to_channel oc (start, answer) [ Marshal.Closures ];
+          Out_channel.close oc;
+          Stdlib.exit 0
+      | `In_the_parent pid ->
+          Core_unix.close wt;
+          in_streams := (rd, pid) :: !in_streams;
+          next_idx   := !next_idx + bsize
     done;
-    (* Receive input from processes *)
-    let recvs = Unix.select ~read:(List.map !in_streams ~f:fst)
-        ~write:[] ~except:[] ~timeout:`Never () in
-    List.iter ~f:(fun descr ->
-        let chan = Unix.in_channel_of_descr descr in
-        let pid = List.Assoc.find_exn ~equal:(=) !in_streams descr
-        and start_idx, answer = Marshal.from_channel chan in
-        ignore (Unix.waitpid pid);
-        In_channel.close chan;
+
+    (* ---------------------------------------------------------------- *)
+    (* collect whichever child pipes are ready                          *)
+    let recvs =
+      Core_unix.select
+        ~read:(List.map !in_streams ~f:fst)
+        ~write:[] 
+        ~except:[] 
+        ~timeout:`Never ()
+    in
+    List.iter recvs.read ~f:(fun descr ->
+        let ic  = Core_unix.in_channel_of_descr descr in
+        let pid =
+          List.Assoc.find_exn !in_streams descr ~equal:fd_equal
+        in
+        let start_idx, answer = Marshal.from_channel ic in
+        ignore (Core_unix.waitpid pid);          (* block for that child   *)
+        In_channel.close ic;
         Array.blit answer 0 output start_idx (Array.length answer);
-        total_computed := Array.length answer + !total_computed)
-      recvs.read;
-    in_streams := List.filter ~f:(fun (stream,_) -> not (List.mem ~equal:(=) recvs.read stream)) !in_streams;
+        total_computed := Array.length answer + !total_computed);
+
+    (* purge closed streams from tracking list *)
+    in_streams :=
+      List.filter !in_streams ~f:(fun (d, _) ->
+          not (List.mem recvs.read d ~equal:fd_equal))
   done;
   output
+
 
 let parallel_map ~nc l ~f =
   let input_array = Array.of_list l in
@@ -101,6 +121,7 @@ let parallel_map ~nc l ~f =
   in 
   Out_channel.flush stdout;
   Array.to_list output_array |> List.map ~f:(safe_get_some "parallel_map")
+
 
 let parallel_work ~nc ?chunk:(chunk=0) ~final actions =
   if nc = 1 then begin
@@ -123,12 +144,12 @@ let parallel_work ~nc ?chunk:(chunk=0) ~final actions =
   while !finished_actions < number_of_actions do
     (* Spawn processes *)
     while List.length !remaining_actions > 0 && List.length !in_streams < nc do
-      let rd, wt = Unix.pipe () in
-      match Unix.fork () with
+      let rd, wt = Core_unix.pipe () in
+      match Core_unix.fork () with
       | `In_the_child -> begin
           refresh_socket_connections();
           (* Child *)
-          Unix.close rd;
+          Core_unix.close rd;
           let my_work = List.take !remaining_actions chunk in
           (* let start_time = Unix.time() in *)
           my_work |> List.iter ~f:(fun a -> a());
@@ -136,7 +157,7 @@ let parallel_work ~nc ?chunk:(chunk=0) ~final actions =
           (* Printf.printf "Worker %d executed in time %f\n"
            *   (!worker_id) (Unix.time()-.start_time); *)
           close_socket_connections();
-          let chan = Unix.out_channel_of_descr wt in
+          let chan = Core_unix.out_channel_of_descr wt in
           Marshal.to_channel chan (List.length my_work, answer) [Marshal.Closures];
           Out_channel.close chan;
           Out_channel.flush stdout;
@@ -144,24 +165,25 @@ let parallel_work ~nc ?chunk:(chunk=0) ~final actions =
         end
       | `In_the_parent(pid) -> begin
           (* Parent *)
-          Unix.close wt;
+          Core_unix.close wt;
           in_streams := (rd,pid)::!in_streams;
           remaining_actions := List.drop !remaining_actions chunk;
           worker_id := !worker_id + 1
         end
     done;
+
     (* Receive input from processes *)
-    let recvs = Unix.select ~read:(List.map !in_streams ~f:fst)
+    let recvs = Core_unix.select ~read:(List.map !in_streams ~f:fst)
         ~write:[] ~except:[] ~timeout:`Never () in
     List.iter ~f:(fun descr ->
-        let chan = Unix.in_channel_of_descr descr in
-        let pid = List.Assoc.find_exn ~equal:(=) !in_streams descr
+        let chan = Core_unix.in_channel_of_descr descr in
+        let pid = List.Assoc.find_exn ~equal:fd_equal !in_streams descr
         and (newly_completed, answer) = Marshal.from_channel chan in
-        ignore (Unix.waitpid pid);
+        ignore (Core_unix.waitpid pid);
         In_channel.close chan;
         finished_actions := !finished_actions + newly_completed;
         outputs := answer :: !outputs)
       recvs.read;
-    in_streams := List.filter ~f:(fun (stream,_) -> not (List.mem ~equal:(=) recvs.read stream)) !in_streams;
+    in_streams := List.filter ~f:(fun (stream,_) -> not (List.mem ~equal:fd_equal recvs.read stream)) !in_streams;
   done;
   !outputs

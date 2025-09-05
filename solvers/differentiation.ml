@@ -85,7 +85,7 @@ let random_variable ?mean:(mean = 0.) ?standard_deviation:(standard_deviation = 
   in s
 
 let update_variable v x =
-  assert (v.arguments = []);
+  assert (List.is_empty v.arguments);
   v.data <- Some(x)
 
 
@@ -118,21 +118,21 @@ let square_root =
   make_unitary_variable sqrt (fun a -> [0.5/.(sqrt a)])
 
 let clamp ~l ~u =
-  make_unitary_variable (fun a ->
+  Float.(make_unitary_variable (fun a ->
       if a > u then u else
       if a < l then l else
         a)
     (fun a ->
-       if a > u || a < l then [0.] else [1.])
+       if a > u || a <. l then [0.] else [1.]))
     
 
 let log_soft_max xs =
   make_variable (fun vs -> 
-      let m : float = List.fold_right vs ~init:Float.neg_infinity  ~f:max in
+      let m : float = List.fold_right vs ~init:Float.neg_infinity  ~f:Float.max in
       let zm = List.fold_right ~init:0. ~f:(fun x a -> exp (x -. m) +. a) vs in
       m+. (log zm))
     (fun vs -> 
-      let m : float = List.fold_right vs ~init:Float.neg_infinity  ~f:max in
+      let m : float = List.fold_right vs ~init:Float.neg_infinity  ~f:Float.max in
       let zm = List.fold_right ~init:0. ~f:(fun x a -> exp (x -. m) +. a) vs in
       List.map vs ~f:(fun x -> (exp (x-.m)) /. zm))
     xs
@@ -153,7 +153,7 @@ let rec zero_gradients z =
       List.iter z.arguments ~f:(fun a -> zero_gradients a);
       z.gradient <- None;
       z.descendents <- [];
-      if z.arguments = [] then () else z.data <- None
+      if List.is_empty z.arguments then () else z.data <- None
     end
 
 let rec forward z =
@@ -199,14 +199,24 @@ let rec run_optimizer opt ?update:(update = 1000)
     run_optimizer opt ~update:update ~iterations:(iterations - 1) parameters loss
   end
 
-let restarting_optimize opt ?update:(update = 1000)
-    ?attempts:(attempts=1)
-    ?iterations:(iterations = 10000) parameters loss =
-  (0--attempts) |> List.map ~f:(fun _ ->
-      parameters |> List.iter ~f:(fun parameter ->
-          update_variable parameter (uniform_interval ~l:(-5.) ~u:5.));
-      run_optimizer opt ~update:update ~iterations:iterations parameters loss) |>
-  fold1 min
+let restarting_optimize
+    opt
+    ?(update = 1000)
+    ?(attempts = 1)
+    ?(iterations = 10000)
+    parameters
+    loss =
+  (* Run [attempts] independent optimisation runs *)
+  let losses =
+    List.init attempts ~f:(fun _ ->
+        (* Random-restart the parameters *)
+        List.iter parameters ~f:(fun p ->
+            update_variable p (uniform_interval ~l:(-5.) ~u:5.));
+        (* Run the optimiser and store its best loss *)
+        run_optimizer opt ~update ~iterations parameters loss)
+  in
+  (* Return the smallest loss across all runs *)
+  List.reduce_exn losses ~f:Float.min
 
 let gradient_descent ?lr:(lr = 0.001) =
   List.map ~f:(fun dx -> ~-. (lr*.dx))
@@ -217,7 +227,7 @@ let rprop ?lr:(lr=0.1) ?decay:(decay=0.5) ?grow:(grow=1.2) =
   let individual_rates = ref [] in
 
   fun dxs ->
-    let new_signs = dxs |> List.map ~f:(fun dx -> dx > 0.) in
+    let new_signs = dxs |> List.map ~f:(fun dx -> Float.(dx > 0.)) in
     if !first_iteration then begin
       first_iteration := false;
       (* First iteration: ignore the previous signs, which have not yet been recorded *)
@@ -230,15 +240,15 @@ let rprop ?lr:(lr=0.1) ?decay:(decay=0.5) ?grow:(grow=1.2) =
     end else begin 
       individual_rates := List.map3_exn !individual_rates !previous_signs new_signs
           ~f:(fun individual_rate previous_sign new_sign ->
-              if previous_sign = new_sign
+              if Bool.equal previous_sign new_sign
               then individual_rate*.grow
               else individual_rate*.decay);
       
       let updates = List.map2_exn !individual_rates dxs
           ~f:(fun individual_rate dx ->
-              if dx > 0.
+              if Float.(dx > 0.)
               then ~-. individual_rate
-              else if dx < 0. then individual_rate else 0.)
+              else if Float.(dx < 0.) then individual_rate else 0.)
       in
       previous_signs := new_signs;
       updates

@@ -145,6 +145,7 @@ class Program:
     def parse(s):
         s = parseSExpression(s)
         def p(e):
+            print("is there a weird side effect happening? ", Primitive.GLOBALS)
             if isinstance(e,list):
                 if e[0] == '#':
                     assert len(e) == 2
@@ -154,13 +155,16 @@ class Program:
                     return Abstraction(p(e[1]))                    
                 f = p(e[0])
                 for x in e[1:]:
-                    f = Application(f,p(x))
+                    f = Application(f,p(x)) 
                 return f
             assert isinstance(e,str)
-            if e[0] == '$': return Index(int(e[1:]))
-            if e in Primitive.GLOBALS: return Primitive.GLOBALS[e]
+            if e[0] == '$':
+                return Index(int(e[1:]))
+            if e in Primitive.GLOBALS: 
+                return Primitive.GLOBALS[e]
             if e == '??' or e == '?': return FragmentVariable.single
             if e == '<HOLE>': return Hole.single
+            print("are all primtives in base grammar in here? ", Primitive.GLOBALS)
             raise ParseFailure((s,e))
         return p(s)
 

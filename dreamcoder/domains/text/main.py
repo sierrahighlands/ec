@@ -214,6 +214,8 @@ def main(arguments):
                                                         for t in test + train + challenge
                                                         for s in t.stringConstants}))))
 
+    eprint("what is Primitive.GLOBALS before setting up base grammarp (post ConstantInstatiateVisitor) ? ", Primitive.GLOBALS)
+
     haveLength = not arguments.pop("noLength")
     haveMap = not arguments.pop("noMap")
     haveUnfold = not arguments.pop("noUnfold")
@@ -225,6 +227,8 @@ def main(arguments):
                                                 if (p.name != "map" or haveMap) and \
                                                 (p.name != "unfold" or haveUnfold) and \
                                                 (p.name != "length" or haveLength)])
+    eprint("base grammar: ", baseGrammar)
+    eprint("does Primitive.GLOBALS match baseGrammar after instantiating? ", Primitive.GLOBALS)
     challengeGrammar = baseGrammar  # Grammar.uniform(targetTextPrimitives)
 
     evaluationTimeout = 0.0005

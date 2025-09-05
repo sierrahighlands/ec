@@ -25,7 +25,7 @@ let restrict ~topK g frontier =
   let restriction =
     frontier.programs |> List.map ~f:(fun (p,ll) ->
         (ll+.likelihood_under_grammar g frontier.request p,p,ll)) |>
-    sort_by (fun (posterior,_,_) -> 0.-.posterior) |>
+    sort_by_float (fun (posterior,_,_) -> 0. -. posterior) |>
     List.map ~f:(fun (_,p,ll) -> (p,ll))
   in
   {request=frontier.request; programs=List.take restriction topK}
@@ -439,12 +439,12 @@ let compression_step_master ~inline ~nc ~structurePenalty ~aic ~pseudoCounts ?ar
     let address = Printf.sprintf "ipc:///tmp/compression_ipc_%s_%d" timestamp p in
     sockets := !sockets @ [address];
 
-    match Unix.fork() with
+    match Core_unix.fork() with
     | `In_the_child -> compression_worker address ~arity ~bs ~topK ~inline g frontiers
     | _ -> ()
   in
 
-  if !verbose_compression then ignore(Unix.system "ps aux|grep compression 1>&2");
+  if !verbose_compression then ignore(Core_unix.system "ps aux|grep compression 1>&2");
 
   let divide_work_fairly nc xs =
     let nt = List.length xs in
@@ -553,9 +553,9 @@ let compression_step_master ~inline ~nc ~structurePenalty ~aic ~pseudoCounts ?ar
 
   let (g',best_score), best_candidate = time_it "Scored candidates" (fun () ->
       List.map2_exn candidates new_frontiers ~f:(fun candidate frontiers ->
-          (score frontiers candidate, candidate)) |> minimum_by (fun ((_,s),_) -> -.s))
+          (score frontiers candidate, candidate)) |> min_by_float (fun ((_,s),_) -> -.s))
   in
-  if best_score < initial_score then
+  if Float.(best_score < initial_score) then
       (Printf.eprintf "No improvement possible.\n"; finish(); None)
     else
       (let new_primitive = grammar_primitives g' |> List.hd_exn in
@@ -572,13 +572,6 @@ let compression_step_master ~inline ~nc ~structurePenalty ~aic ~pseudoCounts ?ar
        let g'' = inside_outside ~pseudoCounts g' frontiers'' |> fst in
        Some(g'',frontiers''))
 
-        
-  
-
-  
-  
-  
-  
   
 let compression_step ~inline ~structurePenalty ~aic ~pseudoCounts ?arity:(arity=3) ~bs ~topI ~topK g frontiers =
 
@@ -586,7 +579,7 @@ let compression_step ~inline ~structurePenalty ~aic ~pseudoCounts ?arity:(arity=
     let restriction =
       frontier.programs |> List.map ~f:(fun (p,ll) ->
           (ll+.likelihood_under_grammar g frontier.request p,p,ll)) |>
-      sort_by (fun (posterior,_,_) -> 0.-.posterior) |>
+      sort_by_float (fun (posterior,_,_) -> 0.-.posterior) |>
       List.map ~f:(fun (_,p,ll) -> (p,ll))
     in
     {request=frontier.request; programs=List.take restriction topK}
@@ -687,9 +680,9 @@ let compression_step ~inline ~structurePenalty ~aic ~pseudoCounts ?arity:(arity=
                    Printf.eprintf "%s\n" f);
              Printf.eprintf "\n"; flush_everything());
           (s,g',frontiers',i))
-      |> minimum_by (fun (s,_,_,_) -> -.s)) in
+      |> min_by_float (fun (s,_,_,_) -> -.s)) in
 
-    if best_score < initial_score then
+    if Float.(best_score < initial_score) then
       (Printf.eprintf "No improvement possible.\n"; None)
     else
       (let new_primitive = grammar_primitives g' |> List.hd_exn in
@@ -713,7 +706,7 @@ let export_compression_checkpoint ~nc ~structurePenalty ~aic ~topK ~pseudoCounts
   let open Yojson.Basic.Util in
   let open Yojson.Basic in
 
-  let j : json =
+  let j : t =
     `Assoc(["DSL", serialize_grammar g;
             "topK", `Int(topK);
             "topI", `Int(topI);
@@ -837,7 +830,7 @@ let () =
   let frontiers = j |> member "frontiers" |> to_list |> List.map ~f:deserialize_frontier in
   
   let g, frontiers =
-    if aic > 500. then
+    if Float.(aic > 500.) then
       (Printf.eprintf "AIC is very large (over 500), assuming you don't actually want to do DSL learning!";
        g, frontiers)
     else compression_loop ~inline ~iterations ~nc ~topK ~aic ~structurePenalty ~pseudoCounts ~arity ~topI ~bs g frontiers in 

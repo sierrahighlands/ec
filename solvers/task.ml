@@ -42,7 +42,7 @@ let supervised_task ?timeout:(timeout = 0.001) name ty examples =
             try
               match run_for_interval
                       timeout
-                      (fun () -> run_lazy_analyzed_with_arguments p xs = y)
+                      (fun () -> List.equal Int.equal (run_lazy_analyzed_with_arguments p xs) y)
               with
                 | Some(true) -> loop e
                 | _ -> false
@@ -224,7 +224,7 @@ register_special_task "differentiable"
           match lossThreshold with
           | None -> 0. -. d*.parameterPenalty -. n *. l /. temperature
           | Some(t) ->
-            if l < t then 0. -. d*.parameterPenalty else log 0.)
+            if Float.(l < t) then 0. -. d*.parameterPenalty else log 0.)
   });;
 
 register_special_task "stringConstant" (fun extras
@@ -261,26 +261,28 @@ register_special_task "stringConstant" (fun extras
                    try
                      (match run_for_interval
                              timeout
-                             (fun () -> run_lazy_analyzed_with_arguments p' xs = y)
+                             (fun () -> List.equal Int.equal (run_lazy_analyzed_with_arguments p' xs) y)
                      with
                      | Some(true) -> loop e
                      | _ -> false)
                    with | UnknownPrimitive(n) -> raise (Failure ("Unknown primitive: "^n))
                         | otherException -> begin
-                            if otherException = EnumerationTimeout then raise EnumerationTimeout else false
+                            match otherException with
+                            | EnumerationTimeout -> raise EnumerationTimeout
+                            | _ -> false
                           end
                in
                let hit = loop examples in
                if hit
                then lc*.(Float.of_int (string_constants_length p))
-               else log 0.) |> List.fold_right ~init:(log 0.) ~f:max)
+               else log 0.) |> List.fold_right ~init:(log 0.) ~f:Float.max)
   });;
 
 
 
 let keep_best_programs_in_frontier (k : int) (f : frontier) : frontier =
   {request = f.request;
-   programs =  List.sort ~compare:(fun (_,a) (_,b) -> if a > b then -1 else 1) f.programs |> flip List.take k }
+   programs =  List.sort ~compare:(fun (_,a) (_,b) -> if Float.(a > b) then -1 else 1) f.programs |> flip List.take k }
 
 (* Takes a frontier and a task. Ads in the likelihood on the task to
    the frontier and removes things that didn't hit the task *)
@@ -288,7 +290,7 @@ let score_programs_for_task (f:frontier) (t:task) : frontier =
   {request = f.request;
    programs = f.programs |> List.filter_map ~f:(fun (program, descriptionLength) ->
        let likelihood = t.log_likelihood program in
-       if likelihood > -0.1 then 
+       if Float.(likelihood > -0.1) then
          Some((program, descriptionLength +. likelihood))
        else None)
   }
@@ -297,6 +299,13 @@ type hit_result = {hit_program: string;
                    hit_likelihood: float;
                    hit_prior: float;
                    hit_time: float;}
+
+let equal_hit_result (h1 : hit_result) (h2 : hit_result) : bool =
+  String.equal h1.hit_program h2.hit_program &&
+  Float.(h1.hit_likelihood = h2.hit_likelihood) &&
+  Float.(h1.hit_prior = h2.hit_prior) &&
+  Float.(h1.hit_time = h2.hit_time)
+;;
 
 let enumerate_for_tasks enumeration_backend ?verbose:(verbose = true)
     ?budgetIncrement:(budgetIncrement = 1.)
@@ -317,13 +326,13 @@ let enumerate_for_tasks enumeration_backend ?verbose:(verbose = true)
   let tasks = Array.of_list (tf |> List.map ~f:fst) in
 
   let request = tasks.(0).task_type in
-  assert (Array.for_all tasks ~f:(fun t -> t.task_type = request));
+  assert (Array.for_all tasks ~f:(fun t -> tp_eq t.task_type request));
 
   (* Store the hits in a priority queue *)
   (* We will only ever maintain maximumFrontier best solutions *)
   let hits =
     Array.init nt ~f:(fun _ -> 
-        Heap.create
+        Pairing_heap.create
           ~cmp:(fun h1 h2 ->
               Float.compare (h1.hit_likelihood+.h1.hit_prior) (h2.hit_likelihood+.h2.hit_prior))
           ()) in
@@ -335,43 +344,43 @@ let enumerate_for_tasks enumeration_backend ?verbose:(verbose = true)
   let total_number_of_enumerated_programs = ref 0 in
 
   while not (enumeration_timed_out()) &&
-          List.exists (range nt) ~f:(fun j -> Heap.length hits.(j) < maximumFrontier.(j))
-       && !lower_bound +. budgetIncrement <= upperBound
+          List.exists (range nt) ~f:(fun j -> Pairing_heap.length hits.(j) < maximumFrontier.(j))
+       && Float.(!lower_bound +. budgetIncrement <= upperBound)
   do
     Printf.eprintf "%f, %f, %fs\n"
-      (!lower_bound) (!lower_bound +. budgetIncrement) (!enumeration_timeout -. Unix.time());
+      (!lower_bound) (!lower_bound +. budgetIncrement) (!enumeration_timeout -. Core_unix.time());
     
     let number_of_enumerated_programs = ref 0 in
       let final_results =
         (* Returns a list of "final results" *)
-        (* Each final result is [Array.map ~f:Heap.to_list hits] *)
+        (* Each final result is [Array.map ~f:Pairing_heap.to_list hits] *)
         (* We flatten it to get a list of arrays of heaps *)
         enumeration_backend
           (!lower_bound) (!lower_bound +. budgetIncrement)
           ~final:(fun () ->
               (* Printf.eprintf "%d\n" !number_of_enumerated_programs; flush_everything(); *)
-              [(Array.map ~f:Heap.to_list hits, !number_of_enumerated_programs)])
+              [(Array.map ~f:Pairing_heap.to_list hits, !number_of_enumerated_programs)])
           (fun p logPrior ->
              incr number_of_enumerated_programs;
              incr total_number_of_enumerated_programs;
              
              let mdl = 0.-.logPrior in
 
-             assert( !lower_bound <= mdl);
-             assert( mdl < budgetIncrement+.(!lower_bound));
+             assert( Float.(!lower_bound <= mdl) );
+             assert( Float.(mdl < budgetIncrement+.(!lower_bound)) );
 
              range nt |> List.iter ~f:(fun j -> 
                  let logLikelihood = tasks.(j).log_likelihood p in
                  if is_valid logLikelihood then begin
                    let dt = Time.abs_diff startTime (Time.now ())
                             |> Time.Span.to_sec in
-                   Heap.add hits.(j)
+                   Pairing_heap.add hits.(j)
                      {hit_program = string_of_program p;
                       hit_prior = logPrior;
                       hit_likelihood = logLikelihood;
                       hit_time = dt;} ;
-                   while Heap.length hits.(j) > maximumFrontier.(j) do
-                     Heap.remove_top hits.(j)
+                   while Pairing_heap.length hits.(j) > maximumFrontier.(j) do
+                     Pairing_heap.remove_top hits.(j)
                    done;
                    if verbose then
                      Printf.eprintf
@@ -388,16 +397,16 @@ let enumerate_for_tasks enumeration_backend ?verbose:(verbose = true)
                 let new_heap = array_of_heaps.(j) in
                 let old_heap = hits.(j) in
                 List.iter new_heap ~f:(fun element ->
-                    if not (Heap.mem old_heap ~equal:(=) element) then
-                      (Heap.add old_heap element;
-                       if Heap.length old_heap > maximumFrontier.(j)
-                       then Heap.remove_top old_heap))))
+                    if not (Pairing_heap.mem old_heap ~equal:(equal_hit_result) element) then
+                      (Pairing_heap.add old_heap element;
+                       if Pairing_heap.length old_heap > maximumFrontier.(j)
+                       then Pairing_heap.remove_top old_heap))))
       ;
       
       lower_bound := budgetIncrement+. (!lower_bound);
 
     done ;
     
-  (hits |> Array.to_list |> List.map ~f:Heap.to_list,
+  (hits |> Array.to_list |> List.map ~f:Pairing_heap.to_list,
    !total_number_of_enumerated_programs)
 
